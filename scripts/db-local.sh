@@ -108,6 +108,14 @@ tests() {
       echo "      ✗ FAILED: $(basename "$f")"
     fi
   done
+  for f in "$TESTS_DIR"/*.sh; do
+    [ -e "$f" ] || continue
+    echo "    · $(basename "$f")"
+    if ! bash "$f"; then
+      failed=1
+      echo "      ✗ FAILED: $(basename "$f")"
+    fi
+  done
   if [ "$failed" -ne 0 ]; then
     echo "✘ SQL tests failed"
     exit 1

@@ -1,6 +1,7 @@
 -- ============================================================================
 -- TEST: statistics — fair contribution, task counts, trends, pending work
 -- ============================================================================
+select public.test_reset();
 select public.test_seed();
 select public.test_household('77770000-0000-0000-0000-000000000002', 'Stats Flat');
 
@@ -129,29 +130,29 @@ begin
     'today''s work is done, so nothing is due today');
 
   -- fair contribution: a shared completion never counts as a full point twice
-  v_member := (select jsonb_agg(m) from jsonb_array_elements(v_stats -> 'by_member') m
-               where m ->> 'user_id' = v_ankit::text);
+  v_member := (select m from jsonb_array_elements(v_stats -> 'by_member') m
+               where m ->> 'user_id' = v_ankit::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Ankit led exactly one completion');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 1.0,
     'Ankit''s fair share is 1.0');
 
-  v_member := (select jsonb_agg(m) from jsonb_array_elements(v_stats -> 'by_member') m
-               where m ->> 'user_id' = v_adarsh::text);
+  v_member := (select m from jsonb_array_elements(v_stats -> 'by_member') m
+               where m ->> 'user_id' = v_adarsh::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Adarsh led exactly one completion');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 0.5,
     'Adarsh''s shared completion is worth 0.5, not 1.0');
 
-  v_member := (select jsonb_agg(m) from jsonb_array_elements(v_stats -> 'by_member') m
-               where m ->> 'user_id' = v_anmol::text);
+  v_member := (select m from jsonb_array_elements(v_stats -> 'by_member') m
+               where m ->> 'user_id' = v_anmol::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Anmol led exactly one completion');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 1.5,
     'Anmol gets 1.0 for his own work plus 0.5 for helping Adarsh');
 
-  v_member := (select jsonb_agg(m) from jsonb_array_elements(v_stats -> 'by_member') m
-               where m ->> 'user_id' = v_ashish::text);
+  v_member := (select m from jsonb_array_elements(v_stats -> 'by_member') m
+               where m ->> 'user_id' = v_ashish::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Ashish led exactly one completion');
   perform public.assert_eq((v_member ->> 'share_pct')::numeric, 25.0,

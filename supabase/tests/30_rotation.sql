@@ -1,6 +1,7 @@
 -- ============================================================================
 -- TEST: rotation engine — complete, skip, swap, reassign, undo, audit trail
 -- ============================================================================
+select public.test_reset();
 select public.test_seed();
 
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';

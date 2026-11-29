@@ -35,8 +35,7 @@ as $$ select (now() at time zone 'Asia/Kolkata')::date $$;
 
 -- A private household so a test's numbers can never be polluted by another
 -- test file that ran earlier against the same database.
-create or replace function public.test_household(p_id uuid, p_name text default 'Isolated Flat')
-returns uuid
+create or replace function public.test_household(p_id uuid, p_name text default 'Isolated Flat')returns uuid
 language plpgsql
 security definer
 set search_path = public, pg_temp
@@ -55,6 +54,37 @@ begin
   on conflict (household_id, user_id) do nothing;
 
   return p_id;
+end;
+$$;
+
+-- Wipes all application data (keeps auth.users + profiles) so every test file
+-- starts from a known state and the suite is safely re-runnable.
+create or replace function public.test_reset()
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  -- Test-only reset: temporarily disable row triggers so the fixture can be
+  -- wiped in one go. This is superuser-gated (session_replication_role),
+  -- so an app client could never use it.
+  set local session_replication_role = replica;
+
+  delete from public.activity_logs;
+  delete from public.rotation_history;
+  delete from public.rotation_states;
+  delete from public.task_completion_contributors;
+  delete from public.task_completions;
+  delete from public.task_assignment_assignees;
+  delete from public.task_assignments;
+  delete from public.task_schedules;
+  delete from public.tasks;
+  delete from public.household_invitations;
+  delete from public.notification_preferences;
+  delete from public.device_push_tokens;
+  delete from public.household_members;
+  delete from public.households;
 end;
 $$;
 

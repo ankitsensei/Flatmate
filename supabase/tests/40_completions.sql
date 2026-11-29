@@ -2,6 +2,7 @@
 -- TEST: completion system — assigned vs performed vs contributed, duplicates,
 --       corrections, activity feed, "who did it last time?"
 -- ============================================================================
+select public.test_reset();
 select public.test_seed();
 select public.test_household('77770000-0000-0000-0000-000000000001', 'Completions Flat');
 

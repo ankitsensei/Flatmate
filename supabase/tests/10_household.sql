@@ -1,6 +1,7 @@
 -- ============================================================================
 -- TEST: authentication, household membership, invitations, RLS isolation
 -- ============================================================================
+select public.test_reset();
 select public.test_seed();
 
 -- An outsider who belongs to a different household.
@@ -159,4 +160,46 @@ select public.assert_eq(
   (select name from public.households where id = '88888888-8888-8888-8888-888888888888'),
   'Other Flat'::text,
   'the outsider''s own household was left alone');
+
+-- ── the last admin cannot be demoted or removed ───────────────────────────────
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set role authenticated;
+
+select public.assert_eq(
+  (select count(*) from public.household_members
+    where household_id = '88888888-8888-8888-8888-888888888888')::int, 0,
+  'a stranger cannot even see another household''s members');
+
+reset role;
+
+set request.jwt.claim.sub = '55555555-5555-5555-5555-555555555555';
+set role authenticated;
+
+do $$
+begin
+  begin
+    perform public.set_member_role('88888888-8888-8888-8888-888888888888',
+                                   '55555555-5555-5555-5555-555555555555', 'member');
+    raise exception 'ASSERTION FAILED: the last admin was allowed to demote themselves';
+  exception when others then
+    if sqlerrm like '%ASSERTION FAILED%' then raise; end if;
+    raise notice 'ok - the last admin cannot be demoted (%)', sqlerrm;
+  end;
+end
+$$;
+
+do $$
+begin
+  begin
+    perform public.remove_member('88888888-8888-8888-8888-888888888888',
+                                  '55555555-5555-5555-5555-555555555555');
+    raise exception 'ASSERTION FAILED: the last admin was allowed to leave';
+  exception when others then
+    if sqlerrm like '%ASSERTION FAILED%' then raise; end if;
+    raise notice 'ok - the last admin cannot be removed (%)', sqlerrm;
+  end;
+end
+$$;
+
+reset role;
 

@@ -1,0 +1,118 @@
+# FlatMate — Development Log
+
+This file tracks what has been built, what was tested, and what still needs
+manual action. Updated at the end of every phase.
+
+---
+
+## Phase 1 — Project setup ✅
+
+**What was done**
+
+- Inspected the workspace (an existing git repository with an Expo template).
+- Created the Expo app with **Expo SDK 58** (React Native 0.88, React 19.3).
+- Installed every dependency through `npx expo install` so versions match the SDK.
+- Configured **TypeScript**, **Expo Router** (routes live in `src/app/`),
+  **NativeWind v4** (Tailwind-based styling) and the ESLint config.
+- Created the folder structure:
+
+  ```
+  src/
+    app/          screens (Expo Router — one file per route)
+    components/   reusable UI
+    hooks/        React hooks
+    lib/          business logic (scheduling, validation, supabase…)
+    config/       environment configuration
+    types/        TypeScript types
+  ```
+
+- Added the design tokens in `tailwind.config.js`: emerald primary, warm-white
+  light surface, deep-charcoal dark surface, rounded cards, soft shadows.
+- Added `.env.example` with placeholders for the values you will paste in later.
+
+**Verified**
+
+- `npx tsc --noEmit` → no type errors.
+- `npx expo lint` → no lint errors.
+- `npx expo export --platform web` → the app bundles successfully.
+
+---
+
+## Phase 2 — Backend: database, RLS, engine ✅
+
+Supabase credentials are **not available yet**, so instead of pretending the
+backend is connected, the whole backend was built and tested against a **real
+local PostgreSQL 18 database** (`flatmate_test`). The SQL is identical to what
+runs on Supabase (Supabase is PostgreSQL).
+
+**Migrations created** (`supabase/migrations/`)
+
+| File | Contents |
+|---|---|
+| `00001_schema.sql` | 14 tables, foreign keys, indexes, constraints, timestamps |
+| `00002_security_helpers.sql` | `auth` schema emulation helpers used by tests |
+| `00003_household_functions.sql` | create/join household, invitations, members, roles |
+| `00004_task_functions.sql` | `save_task`, `materialize_assignments` (scheduling engine) |
+| `00005_completion_rotation.sql` | `complete_task`, `undo_completion`, `manage_rotation` |
+| `00006_activity.sql` | activity feed + `household_stats` (fair-share statistics) |
+| `00007_rls.sql` | row-level security on every table |
+
+**Key architectural decisions (explained simply)**
+
+1. **All writes go through database functions, not tables.**
+   The app never inserts into `task_completions` directly. It calls
+   `complete_task(...)`. This is where the duplicate check, the rotation
+   advance and the audit entry live — so no client can bypass the rules.
+2. **Row Level Security everywhere.** Even if someone copied the app's public
+   key, PostgreSQL itself would refuse to show them another household's data.
+3. **Concurrency safety.** `complete_task` takes a row lock on the task
+   *before* it checks for duplicates. Two people tapping "done" at the same
+   millisecond are forced to wait in a queue — one wins, the other is told
+   "already completed".
+4. **Rotation advances only on completion.** The rotation state has a `version`
+   number that must increment exactly once per completion.
+5. **Fair statistics.** A chore done by 2 people counts as 0.5 each, not 1.0
+   each — so nobody is credited with work they did not do alone.
+6. **Scheduling is windowed.** Assignments are generated from 180 days ago to
+   90 days ahead, not forever, so the tables stay small.
+
+**Test suite** (`supabase/tests/`, run with `./scripts/db-local.sh all`)
+
+| File | Proves |
+|---|---|
+| `10_household.sql` | membership, roles, invitations, RLS isolation, last-admin guard |
+| `20_scheduling.sql` | fixed weekly, daily shared, bounds, timezone, history preservation |
+| `30_rotation.sql` | advance-on-completion, skip/swap/reassign, rotation history |
+| `40_completions.sql` | assigned vs completed vs contributed, duplicates, corrections |
+| `50_stats.sql` | fair-share math, overdue detection, activity feed |
+| `90_concurrency.sh` | **simultaneous** completion requests racing in parallel |
+
+**Verified**
+
+- `./scripts/db-local.sh all` → **106 assertions pass**.
+- The whole suite was run **3 times in a row** to prove it is re-runnable.
+- The concurrency test runs 5 real parallel database connections and proves:
+  - two simultaneous completions of one assignment produce exactly one record;
+  - four simultaneous rotation completions advance the turn exactly 4 times.
+
+**Known limitations**
+
+- The app is **not yet connected to a hosted Supabase project** — this needs
+  your account (steps are in `README.md`).
+- Push notifications need a real device + Expo push credentials.
+- Sentry needs a DSN (optional, free tier available).
+
+---
+
+## Phase 3 — Core application 🔄 (in progress)
+
+_Not yet started._
+
+---
+
+## Manual actions needed from you
+
+Nothing yet — the next phases are pure development. The manual steps
+(create a Supabase project, paste keys into `.env`, build with EAS) are
+collected in `README.md` and will be given as numbered instructions when the
+app reaches the point where it needs them.

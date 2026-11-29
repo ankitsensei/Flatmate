@@ -121,9 +121,12 @@ declare
   v_remaining int;
 begin
   if old.role = 'admin' and (tg_op = 'DELETE' or new.role <> 'admin') then
+    -- count the *other* admins: the row being changed still exists at this point
     select count(*) into v_remaining
     from public.household_members
-    where household_id = old.household_id and role = 'admin';
+    where household_id = old.household_id
+      and role = 'admin'
+      and user_id <> old.user_id;
 
     if v_remaining = 0 then
       raise exception 'A household must keep at least one admin';

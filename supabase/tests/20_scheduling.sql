@@ -1,6 +1,7 @@
 -- ============================================================================
 -- TEST: scheduling engine — weekly, daily, bounds, history preservation
 -- ============================================================================
+select public.test_reset();
 select public.test_seed();
 
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
