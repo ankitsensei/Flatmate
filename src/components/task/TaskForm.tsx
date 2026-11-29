@@ -459,7 +459,7 @@ export function TaskForm({
 
       {/* ── Actions ────────────────────────────────────────────── */}
       <View className="gap-2.5 pt-1">
-        <Button size="lg" fullWidth loading={submitting} onPress={handleSubmit(onSubmit)}>
+        <Button size="lg" fullWidth loading={submitting} onPress={() => void handleSubmit(onSubmit)()}>
           {submitLabel}
         </Button>
         {onDelete ? (

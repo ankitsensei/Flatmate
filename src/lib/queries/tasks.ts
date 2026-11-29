@@ -31,7 +31,7 @@ const TASK_SELECT =
   'id, household_id, title, description, category, icon, color, schedule_type, state, start_date, end_date, archived_at, created_by, created_at, updated_at, ' +
   'schedule:task_schedules(id, kind, config, reminder_enabled, reminder_time, version)';
 
-export function useTasks(householdId: string | undefined, includeArchived = false) {
+export function useTasks(householdId: string | null | undefined, includeArchived = false) {
   return useQuery({
     queryKey: [...qk.tasks(householdId ?? ''), includeArchived],
     enabled: !!householdId,
@@ -56,7 +56,7 @@ export function useTasks(householdId: string | undefined, includeArchived = fals
   });
 }
 
-export function useTask(taskId: string | undefined) {
+export function useTask(taskId: string | null | undefined) {
   return useQuery({
     queryKey: qk.task(taskId ?? ''),
     enabled: !!taskId,
@@ -112,7 +112,7 @@ function mapAssignments(rows: unknown[]): AssignmentWithTask[] {
 }
 
 /** All assignments due between two dates (inclusive), newest first. */
-export function useAssignments(householdId: string | undefined, from: string, to: string) {
+export function useAssignments(householdId: string | null | undefined, from: string, to: string) {
   return useQuery({
     queryKey: qk.assignmentsRange(householdId ?? '', from, to),
     enabled: !!householdId,
@@ -132,7 +132,7 @@ export function useAssignments(householdId: string | undefined, from: string, to
 }
 
 /** A single day's assignments — the dashboard's main source. */
-export function useDayAssignments(householdId: string | undefined, date: string) {
+export function useDayAssignments(householdId: string | null | undefined, date: string) {
   return useQuery({
     queryKey: qk.assignments(householdId ?? '', date),
     enabled: !!householdId,
@@ -181,7 +181,7 @@ function mapCompletions(rows: unknown[]): CompletionWithRelations[] {
 /**
  * "Who did this task last time?" — the answer the whole app exists for.
  */
-export function useTaskHistory(taskId: string | undefined, filters: HistoryFilters = {}) {
+export function useTaskHistory(taskId: string | null | undefined, filters: HistoryFilters = {}) {
   const { from, to, memberId, limit = 100 } = filters;
   return useQuery({
     queryKey: qk.history(taskId ?? '', filters),
@@ -209,7 +209,7 @@ export function useTaskHistory(taskId: string | undefined, filters: HistoryFilte
 
 // ── Rotation ─────────────────────────────────────────────────────────────────
 
-export function useRotation(taskId: string | undefined) {
+export function useRotation(taskId: string | null | undefined) {
   return useQuery({
     queryKey: qk.rotation(taskId ?? ''),
     enabled: !!taskId,
@@ -228,7 +228,7 @@ export function useRotation(taskId: string | undefined) {
 }
 
 /** Every rotation in the household — powers "whose turn is next?". */
-export function useRotations(householdId: string | undefined) {
+export function useRotations(householdId: string | null | undefined) {
   return useQuery({
     queryKey: [...qk.rotation('all'), householdId],
     enabled: !!householdId,
@@ -258,7 +258,7 @@ export function useRotations(householdId: string | undefined) {
 }
 
 /** The last N completions in the household — "recently completed". */
-export function useRecentCompletions(householdId: string | undefined, limit = 6) {
+export function useRecentCompletions(householdId: string | null | undefined, limit = 6) {
   return useQuery({
     queryKey: ['recent-completions', householdId, limit],
     enabled: !!householdId,
@@ -278,7 +278,7 @@ export function useRecentCompletions(householdId: string | undefined, limit = 6)
 }
 
 /** All completions recorded on one date (household timezone). */
-export function useCompletionsForDate(householdId: string | undefined, date: string) {
+export function useCompletionsForDate(householdId: string | null | undefined, date: string) {
   return useQuery({
     queryKey: ['completions', householdId, date],
     enabled: !!householdId,
@@ -301,7 +301,7 @@ export function useCompletionsForDate(householdId: string | undefined, date: str
 
 const PAGE_SIZE = 30;
 
-export function useActivity(householdId: string | undefined) {
+export function useActivity(householdId: string | null | undefined) {
   return useInfiniteQuery({
     queryKey: qk.activity(householdId ?? '', null),
     enabled: !!householdId,
@@ -355,7 +355,7 @@ export function useActivity(householdId: string | undefined) {
 
 // ── Statistics ───────────────────────────────────────────────────────────────
 
-export function useStats(householdId: string | undefined, from: string, to: string) {
+export function useStats(householdId: string | null | undefined, from: string, to: string) {
   return useQuery({
     queryKey: qk.stats(householdId ?? '', from, to),
     enabled: !!householdId,

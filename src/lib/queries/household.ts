@@ -12,7 +12,7 @@ export type MyHousehold = Household & { role: HouseholdRole };
  * Households the signed-in user is a member of.
  * RLS guarantees this can only ever be *their* households.
  */
-export function useHouseholds(userId: string | undefined) {
+export function useHouseholds(userId: string | null | undefined) {
   return useQuery({
     queryKey: qk.households(userId ?? 'anonymous'),
     enabled: !!userId,
@@ -32,7 +32,7 @@ export function useHouseholds(userId: string | undefined) {
   });
 }
 
-export function useHousehold(householdId: string | undefined) {
+export function useHousehold(householdId: string | null | undefined) {
   return useQuery({
     queryKey: qk.household(householdId ?? ''),
     enabled: !!householdId,
@@ -50,7 +50,7 @@ export function useHousehold(householdId: string | undefined) {
 }
 
 /** Everyone living in the household, with their profile. */
-export function useMembers(householdId: string | undefined) {
+export function useMembers(householdId: string | null | undefined) {
   return useQuery({
     queryKey: qk.members(householdId ?? ''),
     enabled: !!householdId,
@@ -81,7 +81,7 @@ export function useMemberName(members: Member[] | undefined, userId: string | nu
   return members?.find((m) => m.user_id === userId)?.profile.full_name ?? 'Unknown';
 }
 
-export function useActiveInvitations(householdId: string | undefined) {
+export function useActiveInvitations(householdId: string | null | undefined) {
   return useQuery({
     queryKey: qk.invitations(householdId ?? ''),
     enabled: !!householdId,

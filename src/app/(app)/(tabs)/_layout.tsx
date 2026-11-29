@@ -1,5 +1,4 @@
 import { Tabs } from 'expo-router';
-import { useColorScheme } from 'react-native';
 import {
   House,
   ListChecks,
@@ -8,18 +7,22 @@ import {
   User,
 } from 'lucide-react-native';
 
+import { palette, useIsDark } from '@/config/theme';
+
 /**
  * Bottom tab bar.
  *
  * Five destinations, ordered by how often they are used: the dashboard first
  * because it answers "what do I need to do today?" in one glance.
+ * Colours come from the shared palette so the bar always matches the screen
+ * backgrounds above it.
  */
 export default function TabsLayout() {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
+  const isDark = useIsDark();
+  const colors = isDark ? palette.dark : palette.light;
 
-  const active = dark ? '#34d399' : '#059669';
-  const inactive = dark ? '#9aa09d' : '#8a8378';
+  const active = isDark ? colors.primary : colors.primaryStrong;
+  const inactive = colors.muted;
 
   return (
     <Tabs
@@ -28,15 +31,15 @@ export default function TabsLayout() {
         tabBarActiveTintColor: active,
         tabBarInactiveTintColor: inactive,
         tabBarStyle: {
-          backgroundColor: dark ? '#1c1e1e' : '#ffffff',
-          borderTopColor: dark ? '#2a2d2d' : '#e7e3de',
+          backgroundColor: colors.raised,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 84,
           paddingTop: 8,
           paddingBottom: 26,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        sceneStyle: { backgroundColor: dark ? '#131414' : '#faf9f7' },
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen

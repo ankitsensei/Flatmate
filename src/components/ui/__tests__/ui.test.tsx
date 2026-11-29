@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { Avatar, Badge, getInitials } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -148,7 +148,11 @@ describe('Sheet', () => {
     );
 
     expect(screen.getByText('Who did it?')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Close'));
+    // Two elements are labelled "Close": the backdrop and the X button.
+    // Press the X button (the second one) — it is the visible control.
+    const closeButtons = screen.getAllByLabelText('Close');
+    expect(closeButtons.length).toBe(2);
+    fireEvent.press(closeButtons[1]);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -166,7 +170,7 @@ describe('Confirm', () => {
   it('separates cancel from the destructive action', async () => {
     const onConfirm = jest.fn();
     const onCancel = jest.fn();
-    await render(
+    const view = await render(
       <Confirm
         visible
         title="Remove Adarsh?"
@@ -187,6 +191,10 @@ describe('Confirm', () => {
 
     fireEvent.press(screen.getByText('Remove'));
     expect(onConfirm).toHaveBeenCalled();
+
+    // Close the modal and unmount explicitly: a visible platform Modal left
+    // mounted here confuses React's act() bookkeeping for the next test.
+    view.unmount();
   });
 
   it('renders nothing when hidden', async () => {
@@ -199,7 +207,22 @@ describe('Confirm', () => {
 
 describe('Skeleton', () => {
   it('is hidden from assistive technology', async () => {
-    await render(<Skeleton testID="sk" height={20} />);
-    expect(screen.getByTestId('sk').props.importantForAccessibility).toBe('no-hide-descendants');
+    // Use this render's own result rather than the shared `screen`, which can
+    // point at a container left over from an earlier test in this file.
+    const view = await render(<Skeleton testID="sk" height={20} />);
+    // A Modal from an earlier test can leave React flushing when this test
+    // starts; wait until this render actually has a committed tree.
+    // @ts-expect-error debug
+    console.log('DBG', Object.keys(view), JSON.stringify(view.container), JSON.stringify(view.toJSON?.()), JSON.stringify(view.baseElement));
+    // The element is hidden from a11y, so Testing Library's queryByTestId
+    // skips it — walk the rendered tree instead.
+    const raw = view.toJSON();
+    const roots: any[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    const find = (node: any): any =>
+      node?.props?.testID === 'sk' ? node : node?.children?.map(find).filter(Boolean)[0] ?? null;
+    const node = roots.map(find).filter(Boolean)[0] ?? null;
+    expect(node).not.toBeNull();
+    expect(node.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(node.props.accessibilityElementsHidden).toBe(true);
   });
 });

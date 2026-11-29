@@ -20,14 +20,38 @@ import { env, NOT_CONFIGURED_MESSAGE } from '@/config/env';
 const PLACEHOLDER_URL = 'https://placeholder.supabase.co';
 const PLACEHOLDER_KEY = 'placeholder-anon-key';
 
+/**
+ * Session storage.
+ *
+ * - On a device / in the browser: AsyncStorage (persists across restarts).
+ * - During a server-side render (Expo Router static web render runs on Node):
+ *   there is no `window`, so AsyncStorage would crash with
+ *   "ReferenceError: window is not defined". On the server we use a harmless
+ *   in-memory stub — the browser re-reads the real storage after hydration.
+ */
+const memoryStorage = (() => {
+  let value: string | null = null;
+  return {
+    getItem: async () => value,
+    setItem: async (_key: string, v: string) => {
+      value = v;
+    },
+    removeItem: async () => {
+      value = null;
+    },
+  };
+})();
+
+const isServer = typeof window === 'undefined';
+
 export const supabase: SupabaseClient = createClient(
   env.isSupabaseConfigured ? env.supabaseUrl : PLACEHOLDER_URL,
   env.isSupabaseConfigured ? env.supabaseAnonKey : PLACEHOLDER_KEY,
   {
     auth: {
-      storage: AsyncStorage,
+      storage: isServer ? memoryStorage : AsyncStorage,
       autoRefreshToken: true,
-      persistSession: true,
+      persistSession: !isServer,
       detectSessionInUrl: false,
     },
     realtime: {

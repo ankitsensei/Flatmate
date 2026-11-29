@@ -1,7 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
-import { useColorScheme } from 'react-native';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { palette, useIsDark } from '@/config/theme';
 
 /**
  * Auth area. Once a session exists the user is moved out of here immediately,
@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
  */
 export default function AuthLayout() {
   const { session, isLoading } = useAuth();
-  const scheme = useColorScheme();
+  const isDark = useIsDark();
 
   if (!isLoading && session) return <Redirect href="/(app)/(tabs)" />;
 
@@ -19,7 +19,7 @@ export default function AuthLayout() {
         headerShown: false,
         animation: 'fade',
         contentStyle: {
-          backgroundColor: scheme === 'dark' ? '#131414' : '#faf9f7',
+          backgroundColor: isDark ? palette.dark.background : palette.light.background,
         },
       }}
     >

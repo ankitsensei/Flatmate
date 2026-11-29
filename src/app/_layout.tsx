@@ -3,15 +3,19 @@ import { DarkTheme, DefaultTheme, ThemeProvider, Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { initMonitoring } from '@/lib/monitoring';
+import { palette, useIsDark } from '@/config/theme';
 
 /**
  * Root layout: sets up every provider the app needs, once.
+ *
+ * The theme comes from `useIsDark()` (NativeWind's color scheme) and the
+ * shared `palette`, so navigation chrome, status bar and `dark:` Tailwind
+ * classes always agree.
  *
  * Order matters —
  *   GestureHandler → SafeArea → QueryClient → Auth → (screens)
@@ -40,34 +44,39 @@ const queryClient = new QueryClient({
   },
 });
 
-const lightTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: '#10b981',
-    background: '#faf9f7',
-    card: '#ffffff',
-    border: '#e7e3de',
-    text: '#171717',
-    muted: '#8a8378',
+/**
+ * Navigation themes are derived from `palette`, so navigation chrome,
+ * status bar and screen styles always use the same hex values.
+ */
+const navThemes = {
+  light: {
+    ...DefaultTheme,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: palette.light.primary,
+      background: palette.light.background,
+      card: palette.light.raised,
+      border: palette.light.border,
+      text: palette.light.text,
+      muted: palette.light.muted,
+    },
   },
-};
-
-const darkTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: '#34d399',
-    background: '#131414',
-    card: '#1c1e1e',
-    border: '#2a2d2d',
-    text: '#f5f5f5',
-    muted: '#9aa09d',
+  dark: {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: palette.dark.primary,
+      background: palette.dark.background,
+      card: palette.dark.raised,
+      border: palette.dark.border,
+      text: palette.dark.text,
+      muted: palette.dark.muted,
+    },
   },
 };
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const isDark = useIsDark();
   const ready = useRef(false);
 
   useEffect(() => {
@@ -81,9 +90,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider value={colorScheme === 'dark' ? darkTheme : lightTheme}>
+          <ThemeProvider value={isDark ? navThemes.dark : navThemes.light}>
             <AuthProvider>
-              <StatusBar style="auto" />
+              <StatusBar style={isDark ? 'light' : 'dark'} />
               <Slot />
             </AuthProvider>
           </ThemeProvider>
