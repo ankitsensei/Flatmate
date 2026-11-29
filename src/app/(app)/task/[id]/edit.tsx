@@ -1,0 +1,143 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText, Muted } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ListSkeleton } from '@/components/ui/Skeleton';
+import { Screen } from '@/components/ui/Screen';
+import { TaskForm } from '@/components/task/TaskForm';
+import { useActiveHousehold } from '@/lib/household/active-household';
+import { useMembers } from '@/lib/queries/household';
+import { useSaveTask, useTask, type TaskWithSchedule } from '@/lib/queries/tasks';
+import { buildScheduleConfig, parseScheduleConfig } from '@/lib/scheduling/config';
+import type { TaskFormValues } from '@/lib/validation/task';
+import { ClipboardList } from 'lucide-react-native';
+
+/**
+ * Edit an existing task.
+ *
+ * Editing never touches history: `save_task` only rewrites the *future*
+ * schedule window (see `materialize_assignments`), so past assignments and
+ * completions keep their original shape. That is asserted by the SQL test
+ * "editing a schedule rewrites the future but never the past".
+ */
+export default function EditTaskScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const taskId = Array.isArray(id) ? id[0] : id;
+
+  const { active, activeId } = useActiveHousehold();
+  const membersQuery = useMembers(activeId);
+  const taskQuery = useTask(taskId);
+  const saveTask = useSaveTask();
+  const [error, setError] = useState<string | null>(null);
+
+  const task = taskQuery.data as TaskWithSchedule | undefined;
+  const members = membersQuery.data ?? [];
+
+  const initialValues = useMemo(() => {
+    if (!task) return undefined;
+    const parsed = parseScheduleConfig(task.schedule_type, task.schedule?.config);
+    return {
+      title: task.title,
+      description: task.description ?? '',
+      category: task.category,
+      schedule_type: task.schedule_type,
+      start_date: task.start_date,
+      end_date: task.end_date ?? '',
+      memberIds: parsed.memberIds,
+      weeklyDays: parsed.weeklyDays,
+      reminder_enabled: task.schedule?.reminder_enabled ?? false,
+      reminder_time: task.schedule?.reminder_time ?? '09:00',
+    } satisfies Partial<TaskFormValues>;
+  }, [task]);
+
+  // Wait for members too — otherwise a rotation would prefill with nobody.
+  const ready = !taskQuery.isLoading && !membersQuery.isLoading && !!task && !!initialValues;
+
+  useEffect(() => {
+    if (taskQuery.error) {
+      setError(taskQuery.error instanceof Error ? taskQuery.error.message : 'Task not found.');
+    }
+  }, [taskQuery.error]);
+
+  const submit = async (values: TaskFormValues) => {
+    if (!task || !activeId) return;
+    setError(null);
+    try {
+      await saveTask.mutateAsync({
+        taskId: task.id,
+        householdId: activeId,
+        title: values.title,
+        description: values.description?.trim() ? values.description : null,
+        category: values.category,
+        icon: task.icon,
+        color: task.color,
+        scheduleType: values.schedule_type,
+        startDate: values.start_date,
+        endDate: values.end_date ? values.end_date : null,
+        config: buildScheduleConfig(values),
+        reminderEnabled: values.reminder_enabled,
+        reminderTime: values.reminder_time,
+      });
+      router.back();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the task.');
+    }
+  };
+
+  if (taskQuery.isLoading || membersQuery.isLoading) {
+    return (
+      <Screen title="Edit task" showBack>
+        <ListSkeleton count={3} />
+      </Screen>
+    );
+  }
+
+  if (!task || !initialValues) {
+    return (
+      <Screen title="Edit task" showBack>
+        <EmptyState
+          icon={ClipboardList}
+          title="Task not found"
+          message="It may have been deleted, or you may no longer have access to it."
+          actionLabel="Go back"
+          onAction={() => router.back()}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen title="Edit task" showBack subtitle={task.title}>
+      <Stack.Screen options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+
+      <Muted className="text-2xs">
+        Changes apply from today onwards — past completions are never rewritten.
+      </Muted>
+
+      {error ? (
+        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
+          <AppText variant="caption" className="text-danger" accessibilityRole="alert">
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+
+      {ready ? (
+        <TaskForm
+          members={members}
+          householdTimezone={active?.timezone ?? 'Asia/Kolkata'}
+          initialValues={initialValues}
+          submitLabel="Save changes"
+          submitting={saveTask.isPending}
+          onSubmit={submit}
+        />
+      ) : (
+        <AppText variant="body" className="text-surface-muted dark:text-dsurface-muted">
+          Preparing the form…
+        </AppText>
+      )}
+    </Screen>
+  );
+}

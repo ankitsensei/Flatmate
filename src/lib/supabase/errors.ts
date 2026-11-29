@@ -1,0 +1,127 @@
+/**
+ * Human-readable messages for every error the backend can raise.
+ *
+ * The database functions raise *stable machine codes* (for example
+ * `not_authorized`, `duplicate_completion`). Keeping the mapping in one file
+ * guarantees the app never leaks SQL internals to the user and never shows a
+ * raw "PGRST116" style error.
+ */
+
+const MESSAGES: Record<string, string> = {
+  // auth
+  not_authenticated: 'Please sign in again.',
+  invalid_credentials: 'Incorrect email or password.',
+  email_not_confirmed: 'Please confirm your email address first.',
+  user_already_exists: 'An account with this email already exists.',
+  weak_password: 'Please choose a password with at least 8 characters.',
+  session_expired: 'Your session expired. Please sign in again.',
+  signup_disabled: 'Sign-ups are disabled on this project.',
+
+  // households / members
+  not_authorized: "You don't have permission to do that.",
+  household_not_found: "That household doesn't exist.",
+  member_not_found: "That member isn't in this household.",
+  already_member: 'You are already a member of that household.',
+  invitation_not_found: 'That invitation code is not valid.',
+  invitation_revoked: 'That invitation was revoked.',
+  invitation_expired: 'That invitation code has expired.',
+  invitation_exhausted: 'That invitation code has been used up.',
+  'A household must keep at least one admin': 'A household must keep at least one admin.',
+  invalid_household_name: 'Household names must be 1–60 characters.',
+
+  // tasks
+  task_not_found: "That task doesn't exist.",
+  task_archived: 'That task is archived.',
+  invalid_schedule: 'The schedule is not valid for this task type.',
+  no_members: 'Add at least one member first.',
+  'rotation_needs_two_members': 'A rotation needs at least two members.',
+  invalid_dates: 'The end date must be on or after the start date.',
+
+  // completions / rotation
+  duplicate_completion: 'This was already marked done today.',
+  already_completed: 'This was already marked done.',
+  not_completed: 'There is nothing to undo.',
+  completion_not_found: 'That completion no longer exists.',
+  use_complete_task: 'Use the complete button for this action.',
+  already_void: 'That completion was already undone.',
+  outside_schedule: 'This task is not scheduled on that date.',
+  assignment_not_found: 'There is no assignment for that date.',
+  not_your_turn: "It isn't this member's turn yet.",
+
+  // network / generic
+  failed_fetch: 'Cannot reach the server. Check your connection.',
+  network_request_failed: 'No internet connection. We will retry when you are back online.',
+  timeout: 'The request took too long. Please try again.',
+  PGRST301: 'Your session expired. Please sign in again.',
+  PGRST116: 'The requested record was not found.',
+  JWT_expired: 'Your session expired. Please sign in again.',
+  rate_limit_exceeded: 'Too many attempts. Please wait a moment.',
+};
+
+const FALLBACK = 'Something went wrong. Please try again.';
+
+/** Extract the stable code Supabase/PostgreSQL put in `error.message`. */
+function extractCode(raw: string): string {
+  // Postgres raises: `duplicate_completion` or `42703` etc. PostgREST wraps
+  // it as `{"code":"42501","message":"..."}` or just passes the message.
+  const jsonMatch = raw.match(/"message"\s*:\s*"([^"]+)"/);
+  const message = jsonMatch ? jsonMatch[1] : raw;
+
+  // Take the first token if it looks like a snake_case code.
+  const token = message.trim().split(/[\s(]/)[0].replace(/[.:]+$/, '');
+  if (MESSAGES[token]) return token;
+  if (MESSAGES[message.trim()]) return message.trim();
+  return '';
+}
+
+/**
+ * Turns any thrown value into a message that is safe and useful to show.
+ */
+export function toUserMessage(error: unknown): string {
+  if (!error) return FALLBACK;
+
+  const raw =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : String((error as { message?: string })?.message ?? '');
+
+  if (!raw) return FALLBACK;
+
+  const code = extractCode(raw);
+  if (code && MESSAGES[code]) return MESSAGES[code];
+
+  // Direct match on a longer phrase (e.g. the trigger message).
+  for (const key of Object.keys(MESSAGES)) {
+    if (raw.includes(key)) return MESSAGES[key];
+  }
+
+  if (/fetch|network|Failed to connect|ECONN|offline/i.test(raw)) {
+    return MESSAGES.network_request_failed;
+  }
+
+  // Never show SQL or stack traces to the user.
+  if (envLooksDangerous(raw)) return FALLBACK;
+  return FALLBACK;
+}
+
+function envLooksDangerous(raw: string): boolean {
+  return /relation |column |function |syntax error|permission denied|row-level security/i.test(
+    raw,
+  );
+}
+
+/** The stable machine code for an error — used for analytics/branching. */
+export function errorCode(error: unknown): string {
+  const raw = typeof error === 'string' ? error : ((error as Error)?.message ?? '');
+  return extractCode(raw) || 'unknown';
+}
+
+/** True when the error means "you are offline / the server is unreachable". */
+export function isOfflineError(error: unknown): boolean {
+  const raw = typeof error === 'string' ? error : ((error as Error)?.message ?? '');
+  return /Failed to connect|network request failed|fetch failed|offline|ECONN|ENOTFOUND|timed out/i.test(
+    raw,
+  );
+}

@@ -64,7 +64,12 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit",
+    "db": "./scripts/db-local.sh",
+    "verify": "npm run typecheck && npm run lint && npm test"
   },
   "private": true
 }
