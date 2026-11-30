@@ -182,18 +182,31 @@ export type NotificationPrefs = {
 
 export type MemberStat = {
   user_id: string;
-  full_name: string;
+  name: string;
   led: number;
   fair_share: number;
+  /** Server-computed fair share (credits shared completions correctly). */
+  share_pct: number;
 };
 
+/** Exactly what `household_stats` returns — see 00005_completion_rotation.sql. */
 export type HouseholdStats = {
-  period_from: IsoDate;
-  period_to: IsoDate;
-  total_completions: number;
-  pending_assignments: number;
-  overdue_assignments: number;
+  range: { from: IsoDate; to: IsoDate; today: IsoDate };
+  totals: {
+    completions: number;
+    today: number;
+    due_today: number;
+    overdue: number;
+    this_week: number;
+    this_month: number;
+  };
   by_member: MemberStat[];
-  by_task: { task_id: string; title: string; completions: number }[];
-  trend: { date: IsoDate; count: number }[];
+  by_task: {
+    task_id: string;
+    title: string;
+    completions: number;
+    last_date: IsoDate | null;
+    last_by: string;
+  }[];
+  trend: { day: IsoDate; completions: number }[];
 };

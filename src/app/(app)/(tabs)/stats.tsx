@@ -13,7 +13,6 @@ import { useStats } from '@/lib/queries/tasks';
 import {
   addDays,
   formatDayLabel,
-  percentage,
   todayIn,
 } from '@/lib/scheduling';
 import type { HouseholdStats, IsoDate } from '@/types/domain';
@@ -81,7 +80,7 @@ export default function StatsScreen() {
 function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate }) {
   const maxMember = Math.max(1, ...stats.by_member.map((m) => m.led));
   const maxTask = Math.max(1, ...stats.by_task.map((t) => t.completions));
-  const maxTrend = Math.max(1, ...stats.trend.map((t) => t.count));
+  const maxTrend = Math.max(1, ...stats.trend.map((t) => t.completions));
 
   return (
     <>
@@ -89,19 +88,19 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
       <View className="flex-row gap-2.5">
         <Tile
           icon={<CheckCircle2 size={16} color="#16a34a" />}
-          value={stats.total_completions}
+          value={stats.totals.completions}
           label="Done"
           tone="success"
         />
         <Tile
           icon={<CircleDashed size={16} color="#d97706" />}
-          value={stats.pending_assignments}
+          value={stats.totals.due_today}
           label="Pending"
           tone="warning"
         />
         <Tile
           icon={<TriangleAlert size={16} color="#dc2626" />}
-          value={stats.overdue_assignments}
+          value={stats.totals.overdue}
           label="Overdue"
           tone="danger"
         />
@@ -114,20 +113,20 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
           <Card className="p-4">
             <View className="h-24 flex-row items-end gap-1">
               {stats.trend.map((point) => (
-                <View key={point.date} className="flex-1 items-center gap-1">
+                <View key={point.day} className="flex-1 items-center gap-1">
                   <View
                     className="w-full rounded-t-sm bg-primary-500/85"
                     style={{
-                      height: `${Math.max(4, Math.round((point.count / maxTrend) * 100))}%`,
+                      height: `${Math.max(4, Math.round((point.completions / maxTrend) * 100))}%`,
                     }}
                   />
                 </View>
               ))}
             </View>
             <View className="mt-2 flex-row justify-between">
-              <Muted className="text-2xs">{formatDayLabel(stats.trend[0]!.date, today)}</Muted>
+              <Muted className="text-2xs">{formatDayLabel(stats.trend[0]!.day, today)}</Muted>
               <Muted className="text-2xs">
-                {formatDayLabel(stats.trend[stats.trend.length - 1]!.date, today)}
+                {formatDayLabel(stats.trend[stats.trend.length - 1]!.day, today)}
               </Muted>
             </View>
           </Card>
@@ -139,27 +138,24 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
         <>
           <SectionTitle>Who’s pulling their weight?</SectionTitle>
           <Card className="gap-4 p-4">
-            {stats.by_member.map((member) => {
-              const share = percentage(member.led, stats.total_completions);
-              return (
-                <View key={member.user_id} className="gap-1.5">
-                  <View className="flex-row items-baseline justify-between gap-2">
-                    <AppText variant="body" className="flex-1 font-semibold" numberOfLines={1}>
-                      {member.full_name || 'Someone'}
-                    </AppText>
-                    <Muted className="text-2xs">
-                      {member.led} done · {share}%
-                    </Muted>
-                  </View>
-                  <View className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken dark:bg-dsurface-sunken">
-                    <View
-                      className="h-full rounded-full bg-primary-500"
-                      style={{ width: `${Math.max(2, Math.round((member.led / maxMember) * 100))}%` }}
-                    />
-                  </View>
+            {stats.by_member.map((member) => (
+              <View key={member.user_id} className="gap-1.5">
+                <View className="flex-row items-baseline justify-between gap-2">
+                  <AppText variant="body" className="flex-1 font-semibold" numberOfLines={1}>
+                    {member.name || 'Someone'}
+                  </AppText>
+                  <Muted className="text-2xs">
+                    {member.led} done · {member.share_pct}%
+                  </Muted>
                 </View>
-              );
-            })}
+                <View className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken dark:bg-dsurface-sunken">
+                  <View
+                    className="h-full rounded-full bg-primary-500"
+                    style={{ width: `${Math.max(2, Math.round((member.led / maxMember) * 100))}%` }}
+                  />
+                </View>
+              </View>
+            ))}
           </Card>
         </>
       ) : null}
@@ -223,9 +219,9 @@ function Tile({
 
 function isEmpty(stats: HouseholdStats): boolean {
   return (
-    stats.total_completions === 0 &&
-    stats.by_member.length === 0 &&
-    stats.by_task.length === 0 &&
-    stats.trend.length === 0
+    stats.totals.completions === 0 &&
+    stats.totals.due_today === 0 &&
+    stats.totals.overdue === 0 &&
+    stats.by_task.length === 0
   );
 }
