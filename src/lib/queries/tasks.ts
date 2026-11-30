@@ -354,6 +354,103 @@ export function useActivity(householdId: string | null | undefined) {
 
 // ── Statistics ───────────────────────────────────────────────────────────────
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function asFiniteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asIsoDate(value: unknown): string | null {
+  return typeof value === 'string' && ISO_DATE_RE.test(value) ? value : null;
+}
+
+/**
+ * Validate (and repair) the `household_stats` payload before it is rendered.
+ *
+ * The Stats screen reads `totals.*`, `by_member[]` and `trend[].day`
+ * unguarded, so a `null` column, an unexpected key (`date` instead of `day`
+ * in an older function) or a truncated payload used to throw
+ * `Invalid ISO date: undefined` / `Cannot read property of undefined` and
+ * red-screen the tab. Dropped rows are dropped silently; if the core shape is
+ * missing this returns `null` and the caller shows an error state instead.
+ */
+export function normalizeStats(
+  data: unknown,
+  fallbackRange: { from: string; to: string; today: string },
+): HouseholdStats | null {
+  if (!data || typeof data !== 'object') return null;
+  const payload = data as Record<string, unknown>;
+
+  const totalsRaw = payload.totals;
+  if (!totalsRaw || typeof totalsRaw !== 'object') return null;
+  const t = totalsRaw as Record<string, unknown>;
+  const totals = {
+    completions: asFiniteNumber(t.completions),
+    today: asFiniteNumber(t.today),
+    due_today: asFiniteNumber(t.due_today),
+    overdue: asFiniteNumber(t.overdue),
+    this_week: asFiniteNumber(t.this_week),
+    this_month: asFiniteNumber(t.this_month),
+  };
+  if (Object.values(totals).some((value) => value === null)) return null;
+
+  if (!Array.isArray(payload.by_member) || !Array.isArray(payload.by_task)) return null;
+
+  const byMember = (payload.by_member as unknown[]).flatMap((raw) => {
+    if (!raw || typeof raw !== 'object') return [];
+    const m = raw as Record<string, unknown>;
+    if (typeof m.user_id !== 'string') return [];
+    const led = asFiniteNumber(m.led) ?? 0;
+    const sharePct = asFiniteNumber(m.share_pct) ?? 0;
+    const fairShare = asFiniteNumber(m.fair_share) ?? 0;
+    return [{
+      user_id: m.user_id,
+      name: typeof m.name === 'string' && m.name ? m.name : 'Someone',
+      led,
+      fair_share: fairShare,
+      share_pct: sharePct,
+    }];
+  });
+
+  const byTask = (payload.by_task as unknown[]).flatMap((raw) => {
+    if (!raw || typeof raw !== 'object') return [];
+    const row = raw as Record<string, unknown>;
+    const completions = asFiniteNumber(row.completions);
+    if (typeof row.task_id !== 'string' || typeof row.title !== 'string' || completions === null) {
+      return [];
+    }
+    return [{
+      task_id: row.task_id,
+      title: row.title,
+      completions,
+      last_date: asIsoDate(row.last_date),
+      last_by: typeof row.last_by === 'string' ? row.last_by : '',
+    }];
+  });
+
+  const trend = Array.isArray(payload.trend)
+    ? (payload.trend as unknown[]).flatMap((raw) => {
+        if (!raw || typeof raw !== 'object') return [];
+        const point = raw as Record<string, unknown>;
+        const day = asIsoDate(point.day);
+        const completions = asFiniteNumber(point.completions);
+        // an unusable day would throw inside formatDayLabel → drop the point
+        return day !== null && completions !== null ? [{ day, completions }] : [];
+      })
+    : [];
+
+  const rangeRaw = payload.range && typeof payload.range === 'object'
+    ? (payload.range as Record<string, unknown>)
+    : {};
+  const range = {
+    from: asIsoDate(rangeRaw.from) ?? fallbackRange.from,
+    to: asIsoDate(rangeRaw.to) ?? fallbackRange.to,
+    today: asIsoDate(rangeRaw.today) ?? fallbackRange.today,
+  };
+
+  return { range, totals: totals as HouseholdStats['totals'], by_member: byMember, by_task: byTask, trend };
+}
+
 export function useStats(householdId: string | null | undefined, from: string, to: string) {
   return useQuery({
     queryKey: qk.stats(householdId ?? '', from, to),
@@ -365,7 +462,13 @@ export function useStats(householdId: string | null | undefined, from: string, t
         p_to: to,
       });
       if (error) throw new Error(toUserMessage(error));
-      return data as unknown as HouseholdStats;
+
+      const stats = normalizeStats(data, { from, to, today: to });
+      if (!stats) {
+        // Never hand an unvalidated payload to the renderer.
+        throw new Error('Could not load the numbers. Please try again.');
+      }
+      return stats;
     },
   });
 }

@@ -107,6 +107,34 @@ describe('StatsScreen', () => {
     expect(screen.getByText('Nothing to show yet')).toBeTruthy();
   });
 
+  it('renders a full 30-day payload (30 trend bars, real numbers) without crashing', async () => {
+    mockUseStats.mockReturnValue(
+      queryResult({
+        ...realPayload,
+        range: { from: daysAgo(29), to: daysAgo(0), today: daysAgo(0) },
+        totals: { completions: 41, today: 2, due_today: 3, overdue: 1, this_week: 12, this_month: 41 },
+        trend: Array.from({ length: 30 }, (_, i) => ({
+          day: daysAgo(29 - i),
+          completions: (i * 7) % 5,
+        })),
+        by_task: Array.from({ length: 9 }, (_, i) => ({
+          task_id: `task-${i}`,
+          title: `Chore ${i}`,
+          completions: 20 - i,
+          last_date: daysAgo(i),
+          last_by: 'Ankit',
+        })),
+      }),
+    );
+
+    await render(<StatsScreen />);
+
+    expect(screen.getByText('41')).toBeTruthy();
+    expect(screen.getByText('Day by day')).toBeTruthy();
+    // 30 bars = 30 keyed children; a missing/null `day` would throw here
+    expect(screen.getByText('Most completed')).toBeTruthy();
+  });
+
   it('shows the server error with a retry button', async () => {
     mockUseStats.mockReturnValue({
       ...queryResult(undefined),

@@ -63,6 +63,8 @@ const MESSAGES: Record<string, string> = {
   // Foreign key violation: a row this action needs is missing — in practice
   // an account registered before the migrations ran (no profile row).
   23503: 'Your account is missing required setup — run supabase/REPAIR_missing_profiles.sql (see DEVELOPMENT.md).',
+  // undefined function/table — a migration (or a REPAIR_*.sql) never ran.
+  42883: 'The database on the server is out of date — run the repair SQL from DEVELOPMENT.md, then try again.',
 };
 
 const FALLBACK = 'Something went wrong. Please try again.';

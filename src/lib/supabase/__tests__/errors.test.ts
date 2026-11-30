@@ -51,6 +51,15 @@ describe('toUserMessage', () => {
     expect(errorCode(error)).toBe('23503');
   });
 
+  it('maps a missing database function (42883) to the repair hint', () => {
+    // "Create invite code" failed exactly like this until
+    // supabase/REPAIR_invite_codes.sql was applied to the hosted project.
+    const error = { code: '42883', message: 'function gen_random_bytes(integer) does not exist' };
+    expect(toUserMessage(error)).toMatch(/DEVELOPMENT\.md/);
+    expect(toUserMessage(error)).not.toMatch(/gen_random_bytes/);
+    expect(errorCode(error)).toBe('42883');
+  });
+
   it('falls back without leaking SQL internals', () => {
     expect(toUserMessage(new Error('relation "public.foo" does not exist'))).toBe(
       'Something went wrong. Please try again.',
