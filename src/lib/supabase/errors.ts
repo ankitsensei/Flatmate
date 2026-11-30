@@ -60,6 +60,9 @@ const MESSAGES: Record<string, string> = {
   PGRST205: 'The database is not installed on the server yet — see DEVELOPMENT.md for the setup steps.',
   JWT_expired: 'Your session expired. Please sign in again.',
   rate_limit_exceeded: 'Too many attempts. Please wait a moment.',
+  // Foreign key violation: a row this action needs is missing — in practice
+  // an account registered before the migrations ran (no profile row).
+  23503: 'Your account is missing required setup — run supabase/REPAIR_missing_profiles.sql (see DEVELOPMENT.md).',
 };
 
 const FALLBACK = 'Something went wrong. Please try again.';

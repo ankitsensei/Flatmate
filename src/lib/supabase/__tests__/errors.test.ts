@@ -38,6 +38,19 @@ describe('toUserMessage', () => {
     );
   });
 
+  it('maps a missing-record foreign key (23503) to the repair hint', () => {
+    // "Create flat" failed exactly like this when the account predated the
+    // migrations: households.created_by references profiles(id), and the
+    // profile row had never been created for that user.
+    const error = {
+      code: '23503',
+      message:
+        'insert or update on table "households" violates foreign key constraint "households_created_by_fkey"',
+    };
+    expect(toUserMessage(error)).toMatch(/REPAIR_missing_profiles\.sql/);
+    expect(errorCode(error)).toBe('23503');
+  });
+
   it('falls back without leaking SQL internals', () => {
     expect(toUserMessage(new Error('relation "public.foo" does not exist'))).toBe(
       'Something went wrong. Please try again.',

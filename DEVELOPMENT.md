@@ -205,6 +205,14 @@ Notes:
 
    Expect **15**, then retry "Create flat".
 
+### If "Create flat" still says "Something went wrong"
+
+Your account may predate the migrations (you registered before the tables
+existed), so `public.profiles` has no row for you and the foreign key on
+`households.created_by` rejects the insert. Paste
+**`supabase/REPAIR_missing_profiles.sql`** into the SQL Editor, run it, and
+confirm it returns `missing_profiles | 0`. It is safe to re-run.
+
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
