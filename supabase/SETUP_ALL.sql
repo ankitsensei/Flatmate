@@ -520,14 +520,30 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
+  -- alphabet without ambiguous characters (0/O/1/I/L excluded) — 31 symbols
   v_alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  v_bytes bytea := gen_random_bytes(p_length);
-  v_code  text := '';
-  v_i int;
+  v_len      constant int  := length(v_alphabet);
+  v_hex  text := '';
+  v_code text := '';
+  v_i    int;
+  v_hi   int;
+  v_lo   int;
 begin
-  for v_i in 0..p_length - 1 loop
-    v_code := v_code || substr(v_alphabet, 1 + (get_byte(v_bytes, v_i) % 32), 1);
+  -- Core PostgreSQL only (md5 / random / clock_timestamp / gen_random_uuid).
+  -- This function is `security definer` with a locked search_path, so it can
+  -- ONLY see pg_catalog + public: pgcrypto's gen_random_bytes lives in
+  -- Supabase's `extensions` schema and is invisible here — that is exactly
+  -- what made "Create invite code" fail with 42883 on a hosted project.
+  while length(v_hex) < p_length * 2 loop
+    v_hex := v_hex || md5(random()::text || clock_timestamp()::text || gen_random_uuid()::text);
   end loop;
+
+  for v_i in 1..greatest(p_length, 0) loop
+    v_hi := strpos('0123456789abcdef', substr(v_hex, 2 * v_i - 1, 1)) - 1;
+    v_lo := strpos('0123456789abcdef', substr(v_hex, 2 * v_i, 1)) - 1;
+    v_code := v_code || substr(v_alphabet, 1 + ((v_hi * 16 + v_lo) % v_len), 1);
+  end loop;
+
   return v_code;
 end;
 $$;

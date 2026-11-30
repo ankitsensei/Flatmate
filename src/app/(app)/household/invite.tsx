@@ -13,6 +13,7 @@ import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useActiveInvitations, useCreateInvitation, useRevokeInvitation } from '@/lib/queries/household';
 import { formatClock, formatDayLabel, toIsoDate, todayIn } from '@/lib/scheduling';
+import type { IsoDate } from '@/types/domain';
 
 type Ttl = '24h' | '7d' | '30d';
 
@@ -21,6 +22,27 @@ const TTL_SECONDS: Record<Ttl, number> = {
   '7d': 604_800,
   '30d': 2_592_000,
 };
+
+/**
+ * "tomorrow" / "in 3 days" for a timestamp.
+ *
+ * Never throws: a missing or unparseable `expires_at` shows "soon" instead of
+ * red-screening the whole invite list (the old code called `toIsoDate` on the
+ * raw value, which raises `RangeError: Invalid time value` for a bad input).
+ */
+function expiryDayLabel(
+  expiresAt: string | null | undefined,
+  timeZone: string,
+  today: IsoDate,
+): string {
+  const at = expiresAt ? new Date(expiresAt) : null;
+  if (!at || Number.isNaN(at.getTime())) return 'soon';
+  try {
+    return formatDayLabel(toIsoDate(at, timeZone), today).toLowerCase();
+  } catch {
+    return 'soon';
+  }
+}
 
 /**
  * Invite — one-time-ish codes for flatmates.
@@ -43,6 +65,16 @@ export default function InviteScreen() {
   const [copied, setCopied] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; code: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // A failed list query must not masquerade as "no invitations yet".
+  const listError = invitationsQuery.error;
+  const message =
+    error ??
+    (listError instanceof Error
+      ? listError.message
+      : listError
+        ? 'Could not load invitations. Please try again.'
+        : null);
 
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
@@ -125,10 +157,10 @@ export default function InviteScreen() {
         </Muted>
       </Card>
 
-      {error ? (
+      {message ? (
         <View className="rounded-xl bg-danger/10 px-3.5 py-2.5">
           <AppText variant="caption" className="text-danger">
-            {error}
+            {message}
           </AppText>
         </View>
       ) : null}
@@ -160,7 +192,7 @@ export default function InviteScreen() {
           <View className="flex-row items-center gap-1.5">
             <Check size={15} className="text-primary-600" />
             <Muted className="text-2xs">
-              Expires {formatDayLabel(toIsoDate(new Date(freshCode.expires_at), active?.timezone ?? 'Asia/Kolkata'), today).toLowerCase()}{' '}
+              Expires {expiryDayLabel(freshCode.expires_at, active?.timezone ?? 'Asia/Kolkata', today)}{' '}
               {formatClock(freshCode.expires_at)}
             </Muted>
           </View>
@@ -192,42 +224,47 @@ export default function InviteScreen() {
         </Card>
       ) : null}
 
-      {/* Live invitations */}
-      <SectionTitle>Live invitations</SectionTitle>
-      {invitationsQuery.isLoading ? (
-        <ListSkeleton count={2} />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={Share2}
-          variant="compact"
-          title="No live invitations"
-          message="Create a code above and it will appear here until it expires."
-        />
-      ) : (
-        <Card className="gap-0.5 p-1.5">
-          {rows.map((row) => (
-            <View key={row.id} className="flex-row items-center gap-3 px-3 py-3">
-              <View className="flex-1 gap-0.5">
-                <AppText variant="mono" className="font-bold tracking-widest">
-                  {row.code}
-                </AppText>
-                <Muted className="text-2xs">
-                  {row.uses}/{row.max_uses} used · expires{' '}
-                  {formatDayLabel(toIsoDate(new Date(row.expires_at), active?.timezone ?? 'Asia/Kolkata'), today).toLowerCase()}
-                </Muted>
-              </View>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={revokeMutation.isPending}
-                icon={<X size={15} className="text-danger" />}
-                onPress={() => setRevokeTarget({ id: row.id, code: row.code })}
-              >
-                Revoke
-              </Button>
-            </View>
-          ))}
-        </Card>
+      {/* Live invitations — a failed query must never read as "none yet":
+          the error box above already explains it, so the list is hidden. */}
+      {listError && rows.length === 0 ? null : (
+        <>
+          <SectionTitle>Live invitations</SectionTitle>
+          {invitationsQuery.isLoading ? (
+            <ListSkeleton count={2} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={Share2}
+              variant="compact"
+              title="No live invitations"
+              message="Create a code above and it will appear here until it expires."
+            />
+          ) : (
+            <Card className="gap-0.5 p-1.5">
+              {rows.map((row) => (
+                <View key={row.id} className="flex-row items-center gap-3 px-3 py-3">
+                  <View className="flex-1 gap-0.5">
+                    <AppText variant="mono" className="font-bold tracking-widest">
+                      {row.code}
+                    </AppText>
+                    <Muted className="text-2xs">
+                      {row.uses}/{row.max_uses} used · expires{' '}
+                      {expiryDayLabel(row.expires_at, active?.timezone ?? 'Asia/Kolkata', today)}
+                    </Muted>
+                  </View>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={revokeMutation.isPending}
+                    icon={<X size={15} className="text-danger" />}
+                    onPress={() => setRevokeTarget({ id: row.id, code: row.code })}
+                  >
+                    Revoke
+                  </Button>
+                </View>
+              ))}
+            </Card>
+          )}
+        </>
       )}
 
       <Confirm

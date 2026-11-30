@@ -213,6 +213,20 @@ existed), so `public.profiles` has no row for you and the foreign key on
 **`supabase/REPAIR_missing_profiles.sql`** into the SQL Editor, run it, and
 confirm it returns `missing_profiles | 0`. It is safe to re-run.
 
+### If "Create invite code" fails with `42883 … gen_random_bytes`
+
+`gen_invite_code()` runs as `security definer` with
+`search_path = public, pg_temp`, and Supabase keeps pgcrypto in the
+`extensions` schema — a search_path that locked function cannot see, so the
+old implementation raised `function gen_random_bytes(integer) does not exist`
+on the hosted database (a plain local install put pgcrypto in `public`, which
+is why local tests missed it). The function now uses core PostgreSQL only
+(`md5` / `random` / `clock_timestamp` / `gen_random_uuid`). Paste
+**`supabase/REPAIR_invite_codes.sql`** into the SQL Editor, run it, and
+confirm it returns one row `sample_code | <10 characters>`. It is safe to
+re-run; the local harness now mirrors Supabase's `extensions` schema so this
+bug is caught by `./scripts/db-local.sh`.
+
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply

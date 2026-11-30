@@ -75,6 +75,21 @@ as $$
   select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon')
 $$;
 
+-- ── extensions schema ─────────────────────────────────────────────────────
+-- Supabase installs extensions into an `extensions` schema that is NOT on the
+-- search_path of our `security definer` functions. Mirroring that here is what
+-- caught "Create invite code" failing with 42883 (gen_random_bytes not found):
+-- a plain local install put pgcrypto in `public`, so the bug stayed invisible.
+create schema if not exists extensions;
+do $$
+begin
+  if not exists (select 1 from pg_extension where extname = 'pgcrypto') then
+    create extension pgcrypto with schema extensions;
+  end if;
+end
+$$;
+grant usage on schema extensions to anon, authenticated, service_role;
+
 -- ── default Supabase grants ────────────────────────────────────────────────
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth   to anon, authenticated, service_role;

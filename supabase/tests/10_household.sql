@@ -51,6 +51,28 @@ select public.assert_true(
      '99999999-9999-9999-9999-999999999999', 3600, null, 'member'), 'code'),
   'an admin can create an invitation');
 
+-- The generator must work on a search_path that has NO extension schema
+-- (Supabase keeps pgcrypto in `extensions`, which security definer functions
+-- with `search_path = public, pg_temp` cannot see). It previously called
+-- gen_random_bytes() and died with 42883 on the hosted database.
+select public.assert_eq(
+  length(public.gen_invite_code(10)), 10,
+  'gen_invite_code returns exactly 10 characters');
+
+select public.assert_eq(
+  length(public.gen_invite_code(3)), 3,
+  'gen_invite_code honours the requested length');
+
+select public.assert_true(
+  public.gen_invite_code(10) ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$',
+  'gen_invite_code only uses the unambiguous alphabet (no empty characters)');
+
+select public.assert_true(
+  (public.create_invitation(
+     '99999999-9999-9999-9999-999999999999', 3600, null, 'member') ->> 'code')
+    ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$',
+  'create_invitation returns a well-formed code and a parseable payload');
+
 -- Non-admin must not be able to invite.
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$

@@ -160,7 +160,20 @@ export function useCreateInvitation() {
         p_ttl_seconds: ttlSeconds ?? 604800,
       });
       if (error) throw new Error(toUserMessage(error));
-      return data as { code: string; expires_at: string };
+
+      // Never hand an unvalidated payload to the renderer: a malformed RPC
+      // result must surface as a friendly error, not a red screen.
+      const payload = data as { code?: unknown; expires_at?: unknown } | null;
+      if (
+        !payload ||
+        typeof payload.code !== 'string' ||
+        payload.code.length === 0 ||
+        typeof payload.expires_at !== 'string' ||
+        Number.isNaN(new Date(payload.expires_at).getTime())
+      ) {
+        throw new Error('Could not create an invite code. Please try again.');
+      }
+      return { code: payload.code, expires_at: payload.expires_at };
     },
     onSuccess: (_d, vars) => {
       void qc.invalidateQueries({ queryKey: qk.invitations(vars.householdId) });
