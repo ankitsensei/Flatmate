@@ -158,18 +158,35 @@ touches data) fails, because your cloud project has no tables yet. The app
 checks will all say `404` for tables while `/auth` says `200` — that is the
 signature of *valid credentials, empty database*. Your `.env` is fine.
 
-### Option A — Supabase Dashboard (nothing to install)
+### Option A — Supabase Dashboard, ONE paste (nothing to install)
 
 1. Open <https://supabase.com/dashboard> and select your project
    (`amxtratgdmowqzmyvktq`).
 2. In the left sidebar click **SQL Editor**.
-3. In this repo open `supabase/migrations/` and, for **each file in order**,
+3. Open **`supabase/SETUP_ALL.sql`** in this repo, select *all* of it
+   (~2100 lines), paste it into the editor, and click **Run**. Wait for
+   *"Success. No rows returned"*.
+4. You must then see a result row: **`tables_created | 15`**. Retry
+   "Create flat" — it should work now.
+
+Notes:
+
+- This file is `00001 → 00007` concatenated in order, byte-for-byte, plus a
+  guard that **stops a second run** before it can damage anything. So it is
+  safe to paste once and re-paste only if the first run failed midway.
+- Verified locally: applied to a fresh empty database, the full 106-assertion
+  SQL suite passes against it, and a second run is blocked by the guard.
+
+### Option A′ — Supabase Dashboard, one file at a time (equivalent)
+
+1. Open the **SQL Editor** as above.
+2. In this repo open `supabase/migrations/` and, for **each file in order**,
    copy its entire contents, paste into the editor, and click **Run**. You
    want *"Success. No rows returned"* every time:
 
    | # | File | What it creates |
    |---|---|---|
-   | 1 | `00001_schema.sql` | 14 tables, enums, triggers |
+   | 1 | `00001_schema.sql` | 15 tables, enums, triggers |
    | 2 | `00002_security_helpers.sql` | `SECURITY DEFINER` helpers used by RLS |
    | 3 | `00003_household_functions.sql` | `create_household`, invites, members |
    | 4 | `00004_task_functions.sql` | `save_task`, scheduling engine |
@@ -177,16 +194,16 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
    | 6 | `00006_activity.sql` | activity feed + `household_stats` |
    | 7 | `00007_rls.sql` | row-level security on every table |
 
-4. **Order matters** and each file runs **exactly once** (`create type` is not
+3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
-5. Verify (SQL Editor):
+4. Verify (SQL Editor):
 
    ```sql
    select count(*) from information_schema.tables
    where table_schema = 'public' and table_type = 'BASE TABLE';
    ```
 
-   Expect **14 or more**, then retry "Create flat".
+   Expect **15**, then retry "Create flat".
 
 ### Option B — hand me the database password
 
@@ -203,7 +220,9 @@ you. Rotate the password afterwards if you prefer.
 
 ## Manual actions needed from you
 
-1. **Apply migrations 00001–00007** to the cloud project — the section above.
+1. **Apply `supabase/SETUP_ALL.sql` (one paste) to the cloud project** — the
+   section above. Until then every data screen shows *"The database is not
+   installed on the server yet."*
 2. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
 3. EAS build/submission credentials when you ship (steps will be provided).
