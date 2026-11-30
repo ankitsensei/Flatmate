@@ -151,9 +151,59 @@ runs on Supabase (Supabase is PostgreSQL).
 
 ---
 
+## Apply the database to your Supabase project (required — one time)
+
+**Symptom before this is done:** "Create flat" (and every other screen that
+touches data) fails, because your cloud project has no tables yet. The app
+checks will all say `404` for tables while `/auth` says `200` — that is the
+signature of *valid credentials, empty database*. Your `.env` is fine.
+
+### Option A — Supabase Dashboard (nothing to install)
+
+1. Open <https://supabase.com/dashboard> and select your project
+   (`amxtratgdmowqzmyvktq`).
+2. In the left sidebar click **SQL Editor**.
+3. In this repo open `supabase/migrations/` and, for **each file in order**,
+   copy its entire contents, paste into the editor, and click **Run**. You
+   want *"Success. No rows returned"* every time:
+
+   | # | File | What it creates |
+   |---|---|---|
+   | 1 | `00001_schema.sql` | 14 tables, enums, triggers |
+   | 2 | `00002_security_helpers.sql` | `SECURITY DEFINER` helpers used by RLS |
+   | 3 | `00003_household_functions.sql` | `create_household`, invites, members |
+   | 4 | `00004_task_functions.sql` | `save_task`, scheduling engine |
+   | 5 | `00005_completion_rotation.sql` | `complete_task`, `undo`, rotation |
+   | 6 | `00006_activity.sql` | activity feed + `household_stats` |
+   | 7 | `00007_rls.sql` | row-level security on every table |
+
+4. **Order matters** and each file runs **exactly once** (`create type` is not
+   repeatable). If a run prints an error, stop and copy the exact text.
+5. Verify (SQL Editor):
+
+   ```sql
+   select count(*) from information_schema.tables
+   where table_schema = 'public' and table_type = 'BASE TABLE';
+   ```
+
+   Expect **14 or more**, then retry "Create flat".
+
+### Option B — hand me the database password
+
+Tell me the password (Settings → Database in the dashboard) and I will apply
+all seven files from this machine with `psql` and re-verify every table for
+you. Rotate the password afterwards if you prefer.
+
+### Option C — Supabase CLI
+
+`npx supabase login` → `npx supabase link --project-ref amxtratgdmowqzmyvktq`
+→ `npx supabase db push` (it will ask for the database password).
+
+---
+
 ## Manual actions needed from you
 
-Nothing yet — the next phases are pure development. The manual steps
-(create a Supabase project, paste keys into `.env`, build with EAS) are
-collected in `README.md` and will be given as numbered instructions when the
-app reaches the point where it needs them.
+1. **Apply migrations 00001–00007** to the cloud project — the section above.
+2. Push notifications need a real device + a development build (Expo Go has
+   no remote push since SDK 53).
+3. EAS build/submission credentials when you ship (steps will be provided).

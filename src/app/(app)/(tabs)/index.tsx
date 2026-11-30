@@ -8,6 +8,7 @@ import {
   CloudOff,
   Plus,
   RefreshCw,
+  Settings,
   Timer,
   TriangleAlert,
 } from 'lucide-react-native';
@@ -107,17 +108,27 @@ export default function DashboardScreen() {
       title={greeting(profile?.full_name ?? user?.email ?? '')}
       subtitle={`${active?.name ?? 'Your flat'} · ${formatLongDate(today)}`}
       right={
-        <Pressable
-          onPress={() => router.push('/(app)/(tabs)/profile')}
-          accessibilityLabel="Open profile"
-          hitSlop={8}
-        >
-          <Avatar
-            name={profile?.full_name ?? 'You'}
-            uri={profile?.avatar_url}
-            size={36}
-          />
-        </Pressable>
+        <View className="flex-row items-center gap-1">
+          <Pressable
+            onPress={() => router.push('/(app)/household/settings')}
+            accessibilityLabel="Flat settings"
+            hitSlop={8}
+            className="h-10 w-10 items-center justify-center rounded-full active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+          >
+            <Settings size={19} className="text-neutral-700 dark:text-neutral-200" />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/(app)/(tabs)/profile')}
+            accessibilityLabel="Open profile"
+            hitSlop={8}
+          >
+            <Avatar
+              name={profile?.full_name ?? 'You'}
+              uri={profile?.avatar_url}
+              size={36}
+            />
+          </Pressable>
+        </View>
       }
       footer={
         <Button

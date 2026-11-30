@@ -54,6 +54,10 @@ const MESSAGES: Record<string, string> = {
   timeout: 'The request took too long. Please try again.',
   PGRST301: 'Your session expired. Please sign in again.',
   PGRST116: 'The requested record was not found.',
+  // The server is reachable but the database was never installed
+  // (migrations not applied) — say so instead of a generic failure.
+  PGRST202: 'The database is not installed on the server yet — see DEVELOPMENT.md for the setup steps.',
+  PGRST205: 'The database is not installed on the server yet — see DEVELOPMENT.md for the setup steps.',
   JWT_expired: 'Your session expired. Please sign in again.',
   rate_limit_exceeded: 'Too many attempts. Please wait a moment.',
 };
@@ -92,6 +96,12 @@ export function toUserMessage(error: unknown): string {
   const code = extractCode(raw);
   if (code && MESSAGES[code]) return MESSAGES[code];
 
+  // PostgREST also puts a machine code in `error.code` (e.g. PGRST202 for a
+  // missing function, PGRST205 for a missing table). The message-only
+  // extraction above cannot see it, so fall back to the structured field.
+  const structuredCode = getStructuredCode(error);
+  if (structuredCode && MESSAGES[structuredCode]) return MESSAGES[structuredCode];
+
   // Direct match on a longer phrase (e.g. the trigger message).
   for (const key of Object.keys(MESSAGES)) {
     if (raw.includes(key)) return MESSAGES[key];
@@ -112,10 +122,19 @@ function envLooksDangerous(raw: string): boolean {
   );
 }
 
+/** The `code` field PostgREST attaches to its errors, when present. */
+function getStructuredCode(error: unknown): string {
+  if (!error || typeof error !== 'object') return '';
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? code : '';
+}
+
 /** The stable machine code for an error — used for analytics/branching. */
 export function errorCode(error: unknown): string {
   const raw = typeof error === 'string' ? error : ((error as Error)?.message ?? '');
-  return extractCode(raw) || 'unknown';
+  // Prefer the message-derived code: SQL exceptions surface their stable name
+  // (e.g. `duplicate_completion`) in the message, not in `error.code`.
+  return extractCode(raw) || getStructuredCode(error) || 'unknown';
 }
 
 /** True when the error means "you are offline / the server is unreachable". */
