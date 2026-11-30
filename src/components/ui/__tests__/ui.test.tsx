@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Avatar, Badge, getInitials } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -21,7 +21,7 @@ describe('Button', () => {
     const onPress = jest.fn();
     await render(<Button onPress={onPress}>Complete</Button>);
 
-    fireEvent.press(screen.getByText('Complete'));
+    await fireEvent.press(screen.getByText('Complete'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -36,7 +36,7 @@ describe('Button', () => {
     const button = screen.getByRole('button');
     expect(button.props.accessibilityState.disabled).toBe(true);
 
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
 
@@ -49,7 +49,7 @@ describe('Button', () => {
     );
 
     expect(screen.queryByText('Save')).toBeNull();
-    fireEvent.press(screen.getByRole('button'));
+    await fireEvent.press(screen.getByRole('button'));
     expect(onPress).not.toHaveBeenCalled();
   });
 
@@ -133,7 +133,7 @@ describe('Segmented', () => {
     expect(screen.getByLabelText('All').props.accessibilityState.selected).toBe(true);
     expect(screen.getByLabelText('Rotation').props.accessibilityState.selected).toBe(false);
 
-    fireEvent.press(screen.getByLabelText('Rotation'));
+    await fireEvent.press(screen.getByLabelText('Rotation'));
     expect(onChange).toHaveBeenCalledWith('rotation');
   });
 });
@@ -152,7 +152,7 @@ describe('Sheet', () => {
     // Press the X button (the second one) — it is the visible control.
     const closeButtons = screen.getAllByLabelText('Close');
     expect(closeButtons.length).toBe(2);
-    fireEvent.press(closeButtons[1]);
+    await fireEvent.press(closeButtons[1]);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -170,7 +170,7 @@ describe('Confirm', () => {
   it('separates cancel from the destructive action', async () => {
     const onConfirm = jest.fn();
     const onCancel = jest.fn();
-    const view = await render(
+    await render(
       <Confirm
         visible
         title="Remove Adarsh?"
@@ -185,16 +185,12 @@ describe('Confirm', () => {
     expect(screen.getByText('Remove Adarsh?')).toBeTruthy();
     expect(screen.getByText('They will lose access to this household.')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByText('Cancel'));
     expect(onCancel).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByText('Remove'));
+    await fireEvent.press(screen.getByText('Remove'));
     expect(onConfirm).toHaveBeenCalled();
-
-    // Close the modal and unmount explicitly: a visible platform Modal left
-    // mounted here confuses React's act() bookkeeping for the next test.
-    view.unmount();
   });
 
   it('renders nothing when hidden', async () => {
@@ -210,10 +206,6 @@ describe('Skeleton', () => {
     // Use this render's own result rather than the shared `screen`, which can
     // point at a container left over from an earlier test in this file.
     const view = await render(<Skeleton testID="sk" height={20} />);
-    // A Modal from an earlier test can leave React flushing when this test
-    // starts; wait until this render actually has a committed tree.
-    // @ts-expect-error debug
-    console.log('DBG', Object.keys(view), JSON.stringify(view.container), JSON.stringify(view.toJSON?.()), JSON.stringify(view.baseElement));
     // The element is hidden from a11y, so Testing Library's queryByTestId
     // skips it — walk the rendered tree instead.
     const raw = view.toJSON();

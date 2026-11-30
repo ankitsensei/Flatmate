@@ -74,6 +74,8 @@ export default function SignUpScreen() {
             error={errors.fullName?.message}
             placeholder="Ankit"
             autoComplete="name"
+            textContentType="name"
+            returnKeyType="next"
             icon={<User size={18} className="text-surface-muted" />}
           />
         )}
@@ -93,6 +95,8 @@ export default function SignUpScreen() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="next"
             icon={<Mail size={18} className="text-surface-muted" />}
           />
         )}
@@ -111,6 +115,8 @@ export default function SignUpScreen() {
             placeholder="At least 8 characters"
             secureTextEntry
             autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="next"
             hint="Use at least 8 characters."
             icon={<Lock size={18} className="text-surface-muted" />}
           />
@@ -129,6 +135,8 @@ export default function SignUpScreen() {
             error={errors.confirmPassword?.message}
             placeholder="Type it again"
             secureTextEntry
+            returnKeyType="go"
+            onSubmitEditing={() => void onSubmit()}
             icon={<Lock size={18} className="text-surface-muted" />}
           />
         )}

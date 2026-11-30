@@ -1,3 +1,8 @@
+// NativeWind: the Tailwind CSS that backs every `className` on web. Metro's
+// `withNativeWind` (metro.config.js) compiles this file; without this import
+// the web build ships unstyled.
+import '../global.css';
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, ThemeProvider, Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';

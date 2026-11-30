@@ -55,6 +55,8 @@ export default function SignInScreen() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="next"
             icon={<Mail size={18} className="text-surface-muted" />}
           />
         )}
@@ -74,6 +76,9 @@ export default function SignInScreen() {
               placeholder="Your password"
               secureTextEntry
               autoComplete="password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={() => void onSubmit()}
               icon={<Lock size={18} className="text-surface-muted" />}
             />
             <View className="items-end">

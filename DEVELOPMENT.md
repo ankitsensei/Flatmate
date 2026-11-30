@@ -106,7 +106,48 @@ runs on Supabase (Supabase is PostgreSQL).
 
 ## Phase 3 — Core application 🔄 (in progress)
 
-_Not yet started._
+### Done so far
+
+**Auth UI (login + register)**
+
+- Redesigned `AuthShell`: decorative emerald glow behind the content, logo tile
+  + wordmark, display headline, and the form grouped inside a raised card.
+  The column is capped at `max-w-md` and centred, so web does not stretch.
+- Upgraded `Input`: emerald focus ring, and an eye toggle on every password
+  field (show/hide before submitting).
+- Sign-in / sign-up: keyboard `returnKeyType` behaviour (email → password →
+  submit) and correct `textContentType` for iOS autofill.
+
+**Bugs found while verifying (both fixed)**
+
+1. **Web exported completely unstyled.** `metro.config.js` compiles
+   `src/global.css`, but nothing imported it, so the web bundle shipped raw
+   Tailwind class names with no CSS. Added `import '../global.css'` to
+   `src/app/_layout.tsx` (+ a `declare module '*.css'` for TypeScript).
+2. **Dark mode never worked on web.** `darkMode: "class"` reads an `<html
+   class="dark">` that nothing sets, so the browser stayed light forever.
+   Switched to `darkMode: "media"`, which follows the OS on both web and
+   native (NativeWind's native runtime evaluates `prefers-color-scheme`
+   against `Appearance`).
+
+**Test suite**
+
+- Root cause of the "empty render" failures: Testing Library v14's
+  `fireEvent.press()` is **async** — calling it twice without `await`
+  overlaps React `act()` scopes and the *next* render commits an empty tree.
+  All `fireEvent` calls in `ui.test.tsx` are now awaited.
+- Removed `bisect.test.tsx` (a debug file that had been committed by
+  accident).
+
+**Verified**
+
+- `npx tsc --noEmit` clean; `npx jest` → **85/85 passing**; `npx expo lint`
+  reports only pre-existing issues in other files.
+- `npx expo export --platform web` succeeds (SSR-safe client).
+- Sign-in and register screens screenshotted in **light and dark**, on the
+  exported web build **and** on the iOS simulator (Expo Go, SDK 58).
+  Register was screenshotted on web; natively it shares every component with
+  the verified sign-in screen.
 
 ---
 
