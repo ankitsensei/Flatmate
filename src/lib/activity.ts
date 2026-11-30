@@ -9,12 +9,12 @@ import type { IsoDate } from '@/types/domain';
  * breaks across timezones.
  */
 
-export type FeedItem = {
+type FeedItem = {
   id: string;
   created_at: string;
 };
 
-export type DayGroup<T extends FeedItem> = {
+type DayGroup<T extends FeedItem> = {
   /** "Today", "Yesterday", "3 days ago" or a date. */
   label: string;
   /** ISO date (household timezone) the group's items fall on. */

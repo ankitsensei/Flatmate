@@ -11,7 +11,6 @@ import type {
   ScheduleType,
   Task,
   TaskCategory,
-  TaskState,
 } from '@/types/domain';
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
@@ -154,7 +153,7 @@ export function useDayAssignments(householdId: string | null | undefined, date: 
 
 export type CompletionWithRelations = Completion & { contributors: string[] };
 
-export type HistoryFilters = {
+type HistoryFilters = {
   from?: string;
   to?: string;
   memberId?: string | null;
@@ -373,7 +372,7 @@ export function useStats(householdId: string | null | undefined, from: string, t
 
 // ── Mutations ────────────────────────────────────────────────────────────────
 
-export type SaveTaskInput = {
+type SaveTaskInput = {
   taskId?: string | null;
   householdId: string;
   title: string;
@@ -434,25 +433,6 @@ export function useSetTaskState() {
       void qc.invalidateQueries({ queryKey: ['tasks', vars.householdId] });
       void qc.invalidateQueries({ queryKey: qk.task(vars.taskId) });
       void qc.invalidateQueries({ queryKey: ['assignments', vars.householdId] });
-    },
-  });
-}
-
-export function useMaterializeAssignments() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ householdId, from, to }: { householdId: string; from?: string; to?: string }) => {
-      const { data, error } = await supabase.rpc('materialize_assignments', {
-        p_household_id: householdId,
-        p_from: from ?? null,
-        p_to: to ?? null,
-      });
-      if (error) throw new Error(toUserMessage(error));
-      return data as { generated?: number };
-    },
-    onSuccess: (_d, vars) => {
-      void qc.invalidateQueries({ queryKey: ['assignments', vars.householdId] });
-      void qc.invalidateQueries({ queryKey: qk.tasks(vars.householdId) });
     },
   });
 }
@@ -551,7 +531,13 @@ export function useManageRotation() {
         p_notes: notes ?? null,
       });
       if (error) throw new Error(toUserMessage(error));
-      return data as { from_index?: number; to_index?: number };
+      // manage_rotation returns current_/previous_member + member_ids (00005).
+      return data as {
+        current_index?: number;
+        current_member_id?: string | null;
+        previous_member_id?: string | null;
+        member_ids?: string[];
+      };
     },
     onSuccess: (_d, vars) => {
       void qc.invalidateQueries({ queryKey: qk.rotation(vars.taskId) });

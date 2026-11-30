@@ -9,9 +9,8 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { cn } from '@/components/ui/cn';
 import { CompleteSheet } from '@/components/task/CompleteSheet';
 import { formatDayLabel } from '@/lib/scheduling';
-import type { AssignmentStatus, RotationState } from '@/types/domain';
+import type { AssignmentStatus, Member, RotationState } from '@/types/domain';
 import type { TaskWithSchedule } from '@/lib/queries/tasks';
-import type { Member } from '@/types/domain';
 
 /**
  * The task row used on the dashboard and the task list.
@@ -47,6 +46,9 @@ export function TaskCard({
   onUndo?: () => void;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Bumped on every open so the sheet remounts with fresh state instead of
+  // resetting itself inside an effect.
+  const [sheetSession, setSheetSession] = useState(0);
 
   const done = status === 'completed';
   const skipped = status === 'skipped';
@@ -139,7 +141,10 @@ export function TaskCard({
           </Pressable>
         ) : (
           <Pressable
-            onPress={() => setSheetOpen(true)}
+            onPress={() => {
+              setSheetSession((n) => n + 1);
+              setSheetOpen(true);
+            }}
             accessibilityRole="button"
             accessibilityLabel={`Mark ${task.title} as done`}
             hitSlop={8}
@@ -159,6 +164,7 @@ export function TaskCard({
 
       {/* Completion sheet: the only place a completion is ever recorded. */}
       <CompleteSheet
+        key={sheetSession}
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
         householdId={task.household_id}

@@ -59,16 +59,6 @@ export function ActiveHouseholdProvider({
     };
   }, []);
 
-  // If the remembered household no longer exists (left/removed), fall back.
-  useEffect(() => {
-    if (!isReady || households.length === 0) return;
-    const stillExists = activeId && households.some((h) => h.id === activeId);
-    if (!stillExists) {
-      const first = households[0]!.id;
-      setActiveId(first);
-      void AsyncStorage.setItem(STORAGE_KEY, first).catch(() => undefined);
-    }
-  }, [isReady, households, activeId]);
 
   const select = useCallback(async (householdId: string) => {
     setActiveId(householdId);
@@ -83,10 +73,14 @@ export function ActiveHouseholdProvider({
     await householdsQuery.refetch();
   }, [householdsQuery]);
 
-  const active = useMemo(
-    () => households.find((h) => h.id === activeId) ?? null,
-    [households, activeId],
-  );
+  // If the remembered household no longer exists (left/removed), fall back to
+  // the first one — derived here instead of written back by an effect.
+  const active = useMemo(() => {
+    if (!isReady || households.length === 0) return null;
+    const wanted =
+      activeId && households.some((h) => h.id === activeId) ? activeId : households[0]!.id;
+    return households.find((h) => h.id === wanted) ?? null;
+  }, [isReady, households, activeId]);
 
   const value = useMemo<ActiveHouseholdContextValue>(
     () => ({

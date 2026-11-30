@@ -1,5 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
@@ -30,7 +30,7 @@ export default function EditTaskScreen() {
   const membersQuery = useMembers(activeId);
   const taskQuery = useTask(taskId);
   const saveTask = useSaveTask();
-  const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const task = taskQuery.data as TaskWithSchedule | undefined;
   const members = membersQuery.data ?? [];
@@ -48,22 +48,27 @@ export default function EditTaskScreen() {
       memberIds: parsed.memberIds,
       weeklyDays: parsed.weeklyDays,
       reminder_enabled: task.schedule?.reminder_enabled ?? false,
-      reminder_time: task.schedule?.reminder_time ?? '09:00',
+      // The DB column is `time`, so PostgREST sends "09:00:00" — the form
+      // validates HH:MM only.
+      reminder_time: (task.schedule?.reminder_time ?? '09:00').slice(0, 5),
     } satisfies Partial<TaskFormValues>;
   }, [task]);
 
   // Wait for members too — otherwise a rotation would prefill with nobody.
   const ready = !taskQuery.isLoading && !membersQuery.isLoading && !!task && !!initialValues;
 
-  useEffect(() => {
-    if (taskQuery.error) {
-      setError(taskQuery.error instanceof Error ? taskQuery.error.message : 'Task not found.');
-    }
-  }, [taskQuery.error]);
+  // Derived, not stored: a query failure is read straight from the query
+  // instead of being copied into state by an effect.
+  const queryError = taskQuery.error
+    ? taskQuery.error instanceof Error
+      ? taskQuery.error.message
+      : 'Task not found.'
+    : null;
+  const error = submitError ?? queryError;
 
   const submit = async (values: TaskFormValues) => {
     if (!task || !activeId) return;
-    setError(null);
+    setSubmitError(null);
     try {
       await saveTask.mutateAsync({
         taskId: task.id,
@@ -82,7 +87,7 @@ export default function EditTaskScreen() {
       });
       router.back();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the task.');
+      setSubmitError(err instanceof Error ? err.message : 'Could not save the task.');
     }
   };
 

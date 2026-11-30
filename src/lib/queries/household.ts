@@ -32,23 +32,6 @@ export function useHouseholds(userId: string | null | undefined) {
   });
 }
 
-export function useHousehold(householdId: string | null | undefined) {
-  return useQuery({
-    queryKey: qk.household(householdId ?? ''),
-    enabled: !!householdId,
-    queryFn: async (): Promise<Household> => {
-      const { data, error } = await supabase
-        .from('households')
-        .select('id, name, timezone, created_by, archived_at, created_at, updated_at')
-        .eq('id', householdId!)
-        .maybeSingle();
-      if (error) throw new Error(toUserMessage(error));
-      if (!data) throw new Error("That household doesn't exist.");
-      return data as Household;
-    },
-  });
-}
-
 /** Everyone living in the household, with their profile. */
 export function useMembers(householdId: string | null | undefined) {
   return useQuery({
@@ -73,12 +56,6 @@ export function useMembers(householdId: string | null | undefined) {
         .map((r) => ({ ...r, profile: r.profile! }));
     },
   });
-}
-
-/** Finds a member by id inside an already-loaded list (no extra request). */
-export function useMemberName(members: Member[] | undefined, userId: string | null | undefined) {
-  if (!userId) return 'Unknown';
-  return members?.find((m) => m.user_id === userId)?.profile.full_name ?? 'Unknown';
 }
 
 export function useActiveInvitations(householdId: string | null | undefined) {
@@ -139,7 +116,8 @@ export function useJoinHousehold() {
     mutationFn: async (code: string) => {
       const { data, error } = await supabase.rpc('join_household', { p_code: code });
       if (error) throw new Error(toUserMessage(error));
-      return data as { id: string; name: string };
+      // join_household returns household_id / role / already_member (00003).
+      return data as { household_id: string; role: HouseholdRole; already_member: boolean };
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['households'] });

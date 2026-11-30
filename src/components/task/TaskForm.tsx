@@ -10,10 +10,9 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/Input';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
-import { CATEGORIES, WEEKDAYS_LONG, type ScheduleType, type WeekdayIndex } from '@/types/domain';
+import { CATEGORIES, WEEKDAYS_LONG, type Member, type ScheduleType, type WeekdayIndex } from '@/types/domain';
 import { defaultTaskForm, taskFormSchema, type TaskFormValues } from '@/lib/validation/task';
 import { formatTime24, todayIn } from '@/lib/scheduling';
-import type { Member } from '@/types/domain';
 
 /**
  * The create/edit task form.

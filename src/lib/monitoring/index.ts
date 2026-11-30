@@ -48,32 +48,3 @@ export function captureException(error: unknown, context?: Record<string, unknow
   }
 }
 
-export function captureMessage(message: string): void {
-  if (!enabled) return;
-  try {
-    Sentry.captureMessage(message);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Breadcrumbs keep the path to a crash without logging user content. */
-export function addBreadcrumb(category: string, message: string): void {
-  if (!enabled) return;
-  try {
-    Sentry.addBreadcrumb({ category, message, level: 'info' });
-  } catch {
-    /* ignore */
-  }
-}
-
-export function setUserContext(userId: string | null): void {
-  if (!enabled) return;
-  try {
-    Sentry.setUser(userId ? { id: userId } : null);
-  } catch {
-    /* ignore */
-  }
-}
-
-export const monitoringEnabled = () => enabled;

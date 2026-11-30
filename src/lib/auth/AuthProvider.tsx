@@ -25,7 +25,7 @@ import type { Profile } from '@/types/domain';
  * `supabase.auth` directly.
  */
 
-export type AuthContextValue = {
+type AuthContextValue = {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
@@ -46,7 +46,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // When .env is missing there is no session to await — start settled.
+  const [isLoading, setIsLoading] = useState(() => assertSafe());
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const mounted = useRef(true);
 
@@ -73,10 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     mounted.current = true;
 
-    if (!assertSafe()) {
-      setIsLoading(false);
-      return;
-    }
+    if (!assertSafe()) return;
 
     let cancelled = false;
 

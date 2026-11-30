@@ -9,13 +9,12 @@ import {
   Plus,
   RefreshCw,
   Settings,
-  Timer,
   TriangleAlert,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Avatar, Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';

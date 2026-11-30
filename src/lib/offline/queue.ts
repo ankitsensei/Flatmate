@@ -24,7 +24,7 @@ import type { CompleteTaskInput } from '@/lib/queries/tasks';
 const STORAGE_KEY = 'flatmate.mutation-queue.v1';
 const MAX_ATTEMPTS = 8;
 
-export type QueuedCompletion = {
+type QueuedCompletion = {
   id: string;
   kind: 'complete_task';
   input: CompleteTaskInput;
@@ -78,7 +78,7 @@ export async function enqueueCompletion(
   return item;
 }
 
-export type FlushResult = {
+type FlushResult = {
   sent: number;
   failed: number;
   stillOffline: number;
@@ -89,7 +89,7 @@ export type FlushResult = {
  * are removed from the queue *before* the next attempt starts, and the
  * database's idempotency key makes a repeated send a no-op.
  */
-export async function flushQueue(): Promise<FlushResult> {
+async function flushQueue(): Promise<FlushResult> {
   const items = await readQueue();
   const result: FlushResult = { sent: 0, failed: 0, stillOffline: 0 };
   if (items.length === 0) return result;
@@ -146,22 +146,6 @@ export async function flushQueue(): Promise<FlushResult> {
 
   await writeQueue(remaining);
   return result;
-}
-
-/** Wipes the queue — only for tests / a deliberate "discard" by the user. */
-export async function clearQueue(): Promise<void> {
-  await AsyncStorage.removeItem(STORAGE_KEY);
-}
-
-/** True when a completion is still waiting to reach the server. */
-export async function hasPendingCompletions(taskId?: string): Promise<boolean> {
-  const items = await readQueue();
-  return items.some((i) => !taskId || i.input.taskId === taskId);
-}
-
-export async function pendingCompletionKeys(taskId: string): Promise<string[]> {
-  const items = await readQueue();
-  return items.filter((i) => i.input.taskId === taskId).map((i) => i.idempotencyKey);
 }
 
 /**

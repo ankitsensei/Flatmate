@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { ScheduleType, WeekdayIndex } from '@/types/domain';
+import type { ScheduleType } from '@/types/domain';
 
 /**
  * Validation for the task form.
@@ -13,13 +13,11 @@ import type { ScheduleType, WeekdayIndex } from '@/types/domain';
  * for tests — and the *conditional* rules live in `superRefine`.
  */
 
-export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const TIME_24 = /^([01]\d|2[0-3]):[0-5]\d$/;
-export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_24 = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export const MAX_TITLE = 80;
-export const MAX_DESCRIPTION = 500;
-export const MAX_NOTES = 300;
+const MAX_TITLE = 80;
+const MAX_DESCRIPTION = 500;
 
 const weekday = z.union([
   z.literal(0),
@@ -31,7 +29,7 @@ const weekday = z.union([
   z.literal(6),
 ]);
 
-export const weeklyDaySchema = z.object({
+const weeklyDaySchema = z.object({
   weekday,
   memberId: z.string().min(1, 'Pick who is responsible'),
 });
@@ -127,7 +125,6 @@ export const taskFormSchema = z
   });
 
 export type TaskFormValues = z.input<typeof taskFormSchema>;
-export type ValidatedTaskForm = z.output<typeof taskFormSchema>;
 
 /** Defaults used when opening the "new task" form. */
 export function defaultTaskForm(todayIso: string): TaskFormValues {
@@ -148,7 +145,7 @@ export function defaultTaskForm(todayIso: string): TaskFormValues {
 // ── Invitation codes ─────────────────────────────────────────────────────────
 
 /** Codes are 10 chars from a 32-symbol alphabet (see 00003_household_functions). */
-export const INVITE_CODE_LENGTH = 10;
+const INVITE_CODE_LENGTH = 10;
 export const inviteCodeSchema = z
   .string()
   .trim()
@@ -162,19 +159,19 @@ export const householdNameSchema = z
   .min(1, 'Give your flat a name')
   .max(60, 'Keep it under 60 characters');
 
-export const displayNameSchema = z
+const displayNameSchema = z
   .string()
   .trim()
   .min(1, 'Enter your name')
   .max(80, 'Keep it under 80 characters');
 
-export const emailSchema = z
+const emailSchema = z
   .string()
   .trim()
   .min(1, 'Enter your email')
   .email('That does not look like an email');
 
-export const passwordSchema = z
+const passwordSchema = z
   .string()
   .min(8, 'Use at least 8 characters')
   .max(128, 'Keep it under 128 characters');

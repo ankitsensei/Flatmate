@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -55,30 +54,5 @@ export function EmptyState({
         </Button>
       ) : null}
     </View>
-  );
-}
-
-/** Convenience: an empty state whose action navigates somewhere. */
-export function EmptyStateLink({
-  icon,
-  title,
-  message,
-  actionLabel,
-  href,
-}: {
-  icon: LucideIcon;
-  title: string;
-  message: string;
-  actionLabel?: string;
-  href: string;
-}) {
-  return (
-    <EmptyState
-      icon={icon}
-      title={title}
-      message={message}
-      actionLabel={actionLabel}
-      onAction={() => router.push(href as never)}
-    />
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 
 import { cn } from '@/components/ui/cn';
@@ -22,7 +22,7 @@ export function Skeleton({
   radius?: number;
   testID?: string;
 }) {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const [opacity] = useState(() => new Animated.Value(0.45));
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -51,7 +51,7 @@ export function Skeleton({
 }
 
 /** Skeleton shaped like a task card. */
-export function CardSkeleton() {
+function CardSkeleton() {
   return (
     <View className="rounded-card border border-surface-border/70 dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised p-4 gap-3">
       <View className="flex-row items-center gap-3">

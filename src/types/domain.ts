@@ -24,7 +24,6 @@ export type IsoDate = string;
 /** `0`–`6`, Monday = 0 … Sunday = 6 (matches SQL `extract(isodow)`). */
 export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 export const WEEKDAYS_LONG = [
   'Monday',
   'Tuesday',
@@ -71,13 +70,6 @@ export type Member = {
   profile: Pick<Profile, 'id' | 'full_name' | 'avatar_url' | 'email'>;
 };
 
-/** Schedule payloads accepted by `save_task`. */
-export type ScheduleConfig =
-  | { type: 'fixed_weekly'; days: Partial<Record<WeekdayIndex, string>> }
-  | { type: 'daily_shared'; memberIds: string[] }
-  | { type: 'rotation'; memberIds: string[] }
-  | { type: 'on_demand'; memberIds?: string[] };
-
 export type Task = {
   id: string;
   household_id: string;
@@ -97,14 +89,12 @@ export type Task = {
   schedule: TaskSchedule | null;
 };
 
-export type TaskSchedule = {
+type TaskSchedule = {
   id: string;
-  task_id: string;
   kind: ScheduleType;
   config: Record<string, unknown>;
   reminder_enabled: boolean;
   reminder_time: string;
-  materialized_through: IsoDate | null;
   version: number;
 };
 
@@ -134,7 +124,6 @@ export type Completion = {
   performed_by: string;
   status: CompletionStatus;
   notes: string | null;
-  idempotency_key: string | null;
   corrects: string | null;
   corrected_by: string | null;
   corrected_at: string | null;
@@ -154,18 +143,6 @@ export type RotationState = {
   last_completed_by: string | null;
 };
 
-export type ActivityItem = {
-  id: string;
-  household_id: string;
-  actor_id: string | null;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  summary: string;
-  payload: Record<string, unknown>;
-  created_at: string;
-};
-
 export type NotificationPrefs = {
   user_id: string;
   household_id: string;
@@ -180,7 +157,7 @@ export type NotificationPrefs = {
   quiet_hours_end: string | null;
 };
 
-export type MemberStat = {
+type MemberStat = {
   user_id: string;
   name: string;
   led: number;

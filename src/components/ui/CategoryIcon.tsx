@@ -34,7 +34,7 @@ const CATEGORY_ICONS: Record<TaskCategory, LucideIcon> = {
 };
 
 /** Icons offered in the task editor, grouped by category. */
-export const TASK_ICONS: { name: string; icon: LucideIcon }[] = [
+const TASK_ICONS: { name: string; icon: LucideIcon }[] = [
   { name: 'clipboard-list', icon: ClipboardList },
   { name: 'chef-hat', icon: ChefHat },
   { name: 'brush', icon: Brush },
@@ -50,11 +50,10 @@ export const TASK_ICONS: { name: string; icon: LucideIcon }[] = [
   { name: 'check', icon: Check },
 ];
 
-export function iconByName(name: string | null | undefined): LucideIcon {
-  if (!name) return ClipboardList;
-  const found = TASK_ICONS.find((i) => i.name === name);
-  return found?.icon ?? ClipboardList;
-}
+/** Static lookup so render never has to *build* a component reference. */
+const ICON_BY_NAME: Record<string, LucideIcon> = Object.fromEntries(
+  TASK_ICONS.map((i) => [i.name, i.icon]),
+);
 
 /** Icon badge used on every task card. */
 export function CategoryIcon({
@@ -70,7 +69,11 @@ export function CategoryIcon({
   size?: number;
   className?: string;
 }) {
-  const Icon = icon ? iconByName(icon) : CATEGORY_ICONS[category] ?? ClipboardList;
+  // A plain lookup (never a factory call): the component reference must be
+  // stable across renders, or React would rebuild its state on every render.
+  const Icon = icon
+    ? (ICON_BY_NAME[icon] ?? ClipboardList)
+    : (CATEGORY_ICONS[category] ?? ClipboardList);
   const tint = color ?? '#10b981';
 
   return (

@@ -17,28 +17,6 @@ export function Card({ className, ...rest }: ViewProps & { className?: string })
   );
 }
 
-/** A card that is tappable — used for task rows and list items. */
-export function PressableCard({
-  className,
-  children,
-  ...rest
-}: ViewProps & { className?: string }) {
-  return (
-    <View
-      className={cn(
-        'rounded-card bg-surface-raised dark:bg-dsurface-raised',
-        'border border-surface-border/70 dark:border-dsurface-border',
-        'shadow-card dark:shadow-card-dark',
-        'active:opacity-90',
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </View>
-  );
-}
-
 type TypographyVariant =
   | 'display'
   | 'title'

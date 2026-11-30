@@ -128,7 +128,7 @@ export default function ProfileScreen() {
         {prefs?.daily_reminder ? (
           <ReminderTimeRow
             key={prefs.daily_reminder_time}
-            time={prefs.daily_reminder_time}
+            time={prefs.daily_reminder_time.slice(0, 5)}
             saving={updatePrefs.isPending}
             onSave={(time) => void savePatch({ daily_reminder_time: time })}
           />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Check, User, Users } from 'lucide-react-native';
 
@@ -63,7 +63,7 @@ export function CompleteSheet({
   onCompleted?: () => void;
 }) {
   const completeMutation = useCompleteTask();
-  const { isOnline, refresh } = useOfflineQueue();
+  const { refresh } = useOfflineQueue();
 
   const defaultPerformer = rotationMemberId ?? currentUserId;
   const [performedBy, setPerformedBy] = useState(defaultPerformer);
@@ -75,17 +75,6 @@ export function CompleteSheet({
   // Generate the idempotency key ONCE per sheet session. Retries and double
   // taps reuse it, so the database can recognise a repeat.
   const idempotencyKey = useRef(newIdempotencyKey());
-
-  useEffect(() => {
-    if (!visible) return;
-    setPerformedBy(rotationMemberId ?? currentUserId);
-    setHelpers([]);
-    setNotes('');
-    setError(null);
-    setQueued(false);
-    completeMutation.reset();
-    idempotencyKey.current = newIdempotencyKey();
-  }, [visible, rotationMemberId, currentUserId, completeMutation]);
 
   const toggleHelper = (userId: string) => {
     setHelpers((prev) =>
@@ -137,7 +126,6 @@ export function CompleteSheet({
     }
   };
 
-  const performer = members.find((m) => m.user_id === performedBy);
   const assignedNames = (assignedTo ?? [])
     .map((id) => members.find((m) => m.user_id === id)?.profile.full_name)
     .filter(Boolean);

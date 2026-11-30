@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -131,12 +130,4 @@ export function Confirm({
       </View>
     </Modal>
   );
-}
-
-/**
- * Full-screen modal route wrapper used by pickers opened from a sheet.
- * Kept here so screens don't each reinvent the transition.
- */
-export function useDismiss() {
-  return () => router.back();
 }

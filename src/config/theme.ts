@@ -41,15 +41,9 @@ const dark = {
 };
 
 export const palette = { light, dark };
-export type Palette = typeof light | typeof dark;
 
 /** True when the app is in dark mode. */
 export function useIsDark(): boolean {
   const { colorScheme } = useColorScheme();
   return colorScheme === 'dark';
-}
-
-/** The palette for the current scheme. */
-export function usePalette(): Palette {
-  return useIsDark() ? dark : light;
 }

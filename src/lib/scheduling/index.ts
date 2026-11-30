@@ -16,9 +16,6 @@ import type { IsoDate, WeekdayIndex } from '@/types/domain';
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Monday = 0 … Sunday = 6, matching `extract(isodow) - 1`. */
-export const WEEKDAY_INDEXES: WeekdayIndex[] = [0, 1, 2, 3, 4, 5, 6];
-
 export function isIsoDate(value: unknown): value is IsoDate {
   return typeof value === 'string' && ISO_DATE_RE.test(value);
 }
@@ -79,10 +76,6 @@ export function weekDates(iso: IsoDate): IsoDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
-export function isSameDay(a: IsoDate, b: IsoDate): boolean {
-  return a === b;
-}
-
 export function isOverdue(assignedDate: IsoDate, today: IsoDate): boolean {
   return assignedDate < today;
 }
@@ -129,7 +122,7 @@ export function formatDayLabel(iso: IsoDate, today: IsoDate): string {
   return formatDateShort(iso);
 }
 
-export const WEEKDAY_LONG = [
+const WEEKDAY_LONG = [
   'Monday',
   'Tuesday',
   'Wednesday',
@@ -140,10 +133,6 @@ export const WEEKDAY_LONG = [
 ] as const;
 
 export const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-
-export function weekdayLong(index: WeekdayIndex): string {
-  return WEEKDAY_LONG[index];
-}
 
 export function formatTime24(hhmm: string): string {
   const m = /^(\d{2}):(\d{2})$/.exec(hhmm);

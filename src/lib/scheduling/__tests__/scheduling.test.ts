@@ -106,7 +106,6 @@ describe('date arithmetic', () => {
 
 describe('rotation maths', () => {
   it('advances by exactly one and wraps around', () => {
-    const members = ['a', 'b', 'c', 'd'];
     expect(nextRotationIndex(0, 4)).toBe(1);
     expect(nextRotationIndex(2, 4)).toBe(3);
     expect(nextRotationIndex(3, 4)).toBe(0); // wraps to the first member

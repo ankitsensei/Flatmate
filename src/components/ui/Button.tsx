@@ -58,7 +58,7 @@ const SIZES: Record<Size, { button: string; text: string }> = {
   lg: { button: 'h-14 px-5 rounded-2xl', text: 'text-base font-semibold' },
 };
 
-export type ButtonProps = Omit<PressableProps, 'className'> & {
+type ButtonProps = Omit<PressableProps, 'className'> & {
   variant?: Variant;
   size?: Size;
   loading?: boolean;

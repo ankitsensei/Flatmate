@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
 import { cn } from '@/components/ui/cn';
-import { WEEKDAY_SHORT, addDays, parseIsoDate, toIsoDateUTC, weekdayIndex } from '@/lib/scheduling';
+import { WEEKDAY_SHORT, addDays, toIsoDateUTC, weekdayIndex } from '@/lib/scheduling';
 import type { IsoDate } from '@/types/domain';
 
 const MONTHS_LONG = [
@@ -161,19 +161,4 @@ function buildMonth(year: number, month: number): IsoDate[] {
   const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
   return Array.from({ length: totalCells }, (_, i) => addDays(start, i));
-}
-
-/** Formats a Date (device-local) as an ISO date string. */
-export function isoFromDate(date: Date): IsoDate {
-  const y = date.getFullYear();
-  const m = `${date.getMonth() + 1}`.padStart(2, '0');
-  const d = `${date.getDate()}`.padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/** Convenience for tests: is `iso` inside [min, max]? */
-export function withinRange(iso: IsoDate, min?: IsoDate, max?: IsoDate): boolean {
-  if (min && iso < min) return false;
-  if (max && iso > max) return false;
-  return !Number.isNaN(parseIsoDate(iso).getTime());
 }

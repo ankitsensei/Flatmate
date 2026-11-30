@@ -14,7 +14,7 @@ import { cn } from '@/components/ui/cn';
  * - Password fields get an eye toggle, so a typo is visible before submit
  *   instead of costing a failed sign-in.
  */
-export type InputProps = TextInputProps & {
+type InputProps = TextInputProps & {
   label?: string;
   error?: string | null;
   hint?: string;

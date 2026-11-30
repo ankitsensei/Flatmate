@@ -13,7 +13,7 @@ import type { NotificationPrefs } from '@/types/domain';
  * than failing, and the first toggle press upserts it for real.
  */
 
-export const DEFAULT_PREFS = {
+const DEFAULT_PREFS = {
   daily_reminder: true,
   daily_reminder_time: '09:00',
   upcoming_reminders: true,
