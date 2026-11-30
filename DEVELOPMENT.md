@@ -220,9 +220,8 @@ you. Rotate the password afterwards if you prefer.
 
 ## Manual actions needed from you
 
-1. **Apply `supabase/SETUP_ALL.sql` (one paste) to the cloud project** — the
-   section above. Until then every data screen shows *"The database is not
-   installed on the server yet."*
+1. **[x] Done** — `supabase/SETUP_ALL.sql` applied to the cloud project;
+   all 15 tables and every RPC verified reachable (2026-01-11).
 2. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
 3. EAS build/submission credentials when you ship (steps will be provided).
