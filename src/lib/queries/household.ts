@@ -119,7 +119,11 @@ export function useCreateHousehold() {
         p_name: name,
         p_timezone: timezone ?? null,
       });
-      if (error) throw new Error(toUserMessage(error));
+      if (error) {
+        // Keep the raw server error visible to the developer in Metro.
+        if (__DEV__) console.warn('[create_household]', error.code, error.message);
+        throw new Error(toUserMessage(error));
+      }
       return data as { id: string };
     },
     onSuccess: (data) => {
