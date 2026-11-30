@@ -26,7 +26,9 @@
       },
       "package": "com.flatmate.app",
       "predictiveBackGestureEnabled": false,
-      "permissions": ["POST_NOTIFICATIONS"]
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -56,7 +58,8 @@
           "photosPermission": "FlatMate needs access to your photos so you can set a profile picture."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": false,
