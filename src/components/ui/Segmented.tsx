@@ -40,9 +40,15 @@ export function Segmented<T extends string>({
             className={cn(
               'flex-1 items-center justify-center rounded-pill',
               size === 'sm' ? 'py-1.5' : 'py-2',
+              // Every branch must set --tw-shadow-color on the *first* render.
+              // Adding a shadow class later makes NativeWind take its
+              // "variables upgrade" path, whose dev-only warning serializes
+              // the component's props and crashes inside expo-router.
+              // shadow-transparent contributes only the variable (no visible
+              // shadow), so inactive pills still look flat.
               active
                 ? 'bg-surface-raised dark:bg-dsurface-raised shadow-soft'
-                : 'bg-transparent',
+                : 'bg-transparent shadow-transparent',
             )}
           >
             <AppText
