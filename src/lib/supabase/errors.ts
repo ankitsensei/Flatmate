@@ -48,6 +48,14 @@ const MESSAGES: Record<string, string> = {
   assignment_not_found: 'There is no assignment for that date.',
   not_your_turn: "It isn't this member's turn yet.",
 
+  // cover / swap (responsibility moved between flatmates)
+  assignment_not_pending: 'That occurrence is already recorded — undo it first if it was wrong.',
+  cannot_cover_self: 'Pick a different flatmate to take over.',
+  covered_user_not_assigned: "That flatmate isn't responsible for this occurrence.",
+  already_assigned: 'That flatmate is already responsible for this occurrence.',
+  cover_user_not_member: 'Only flatmates of this home can take over a task.',
+  cannot_swap_same_task: 'Pick two different tasks to swap people between.',
+
   // network / generic
   failed_fetch: 'Cannot reach the server. Check your connection.',
   network_request_failed: 'No internet connection. We will retry when you are back online.',

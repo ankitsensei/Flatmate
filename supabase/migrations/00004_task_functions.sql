@@ -365,13 +365,16 @@ begin
   end if;
 
   -- 1. Archived tasks must stop producing future work.
+  --    Occurrences somebody has already covered are kept: deleting them would
+  --    cascade-delete the audit rows in assignment_covers.
   delete from public.task_assignments a
   using public.tasks t
   where t.id = a.task_id
     and t.household_id = p_household_id
     and t.state = 'archived'
     and a.status = 'pending'
-    and a.assigned_date >= v_today;
+    and a.assigned_date >= v_today
+    and not exists (select 1 from public.assignment_covers c where c.assignment_id = a.id);
   get diagnostics v_removed = row_count;
 
   -- 2. Per active date-based task.
@@ -410,7 +413,9 @@ begin
     end if;
 
     -- 2b. Resync the future against the current schedule.
-    --     Only 'pending' rows are replaced, so history is never rewritten.
+    --     Only 'pending' rows are replaced, so history is never rewritten —
+    --     and occurrences with a recorded cover are never replaced, or a
+    --     cover the flat agreed on would silently revert to the rota.
     v_future_from := greatest(v_today, v_row.start_date, v_from);
     -- never shrink coverage below what was already generated
     v_future_to   := least(
@@ -423,7 +428,8 @@ begin
       and a.status = 'pending'
       and a.assigned_date >= v_future_from
       and (a.assigned_date <= v_future_to
-           or (v_row.end_date is not null and a.assigned_date > v_row.end_date));
+           or (v_row.end_date is not null and a.assigned_date > v_row.end_date))
+      and not exists (select 1 from public.assignment_covers c where c.assignment_id = a.id);
     get diagnostics v_n = row_count;
     v_removed := v_removed + v_n;
 

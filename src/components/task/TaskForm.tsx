@@ -22,7 +22,7 @@ import { formatTime24, todayIn } from '@/lib/scheduling';
  * `src/lib/validation/task.ts` — the same rules the database re-checks.
  *
  * Schedule-specific rules:
- *   fixed_weekly  → one member per chosen weekday
+ *   fixed_weekly  → one or more members per chosen weekday
  *   daily_shared  → one or more members, every day
  *   rotation      → two or more members, order = selection order
  *   on_demand     → nobody required
@@ -32,7 +32,7 @@ const SCHEDULE_OPTIONS: { type: ScheduleType; title: string; blurb: string }[] =
   {
     type: 'fixed_weekly',
     title: 'Fixed weekly',
-    blurb: 'Same person every chosen weekday — like the lunch rota.',
+    blurb: 'The same crew every chosen weekday — like the lunch rota.',
   },
   {
     type: 'daily_shared',
@@ -100,10 +100,22 @@ export function TaskForm({
     setValue('memberIds', next, { shouldDirty: true, shouldValidate: true });
   };
 
-  const assignWeekday = (weekday: WeekdayIndex, userId: string | null) => {
-    const withoutDay = weeklyDays.filter((d) => d.weekday !== weekday);
-    const next = userId ? [...withoutDay, { weekday, memberId: userId }] : withoutDay;
+  /** Adds or removes one flatmate from a weekday. Several people can share
+   *  a day, so the sheet stays open until they tap Done. */
+  const toggleWeekdayMember = (weekday: WeekdayIndex, userId: string) => {
+    const current = weeklyDays.find((d) => d.weekday === weekday)?.memberIds ?? [];
+    const forDay = current.includes(userId)
+      ? current.filter((id) => id !== userId)
+      : [...current, userId];
+
+    const others = weeklyDays.filter((d) => d.weekday !== weekday);
+    const next = forDay.length > 0 ? [...others, { weekday, memberIds: forDay }] : others;
     next.sort((a, b) => a.weekday - b.weekday);
+    setValue('weeklyDays', next, { shouldDirty: true, shouldValidate: true });
+  };
+
+  const clearWeekday = (weekday: WeekdayIndex) => {
+    const next = weeklyDays.filter((d) => d.weekday !== weekday);
     setValue('weeklyDays', next, { shouldDirty: true, shouldValidate: true });
     setWeekdayPicker(null);
   };
@@ -283,7 +295,9 @@ export function TaskForm({
                           : 'text-surface-muted dark:text-dsurface-muted',
                       )}
                     >
-                      {assigned ? memberName(assigned.memberId) : 'Not scheduled'}
+                      {assigned
+                        ? assigned.memberIds.map(memberName).join(', ')
+                        : 'Not scheduled'}
                     </AppText>
                     <Calendar size={15} className="text-surface-muted" />
                   </View>
@@ -509,19 +523,32 @@ export function TaskForm({
         title={
           weekdayPicker !== null ? `${WEEKDAYS_LONG[weekdayPicker]} — who's responsible?` : ''
         }
+        footer={
+          weekdayPicker !== null ? (
+            <Button size="lg" fullWidth onPress={() => setWeekdayPicker(null)}>
+              Done
+            </Button>
+          ) : undefined
+        }
       >
+        <Muted className="text-2xs">
+          Tap everyone who does it. One name is enough — pick two or more to share the day.
+        </Muted>
         {members.map((member) => {
           const assigned =
             weekdayPicker !== null
-              ? (weeklyDays.find((d) => d.weekday === weekdayPicker)?.memberId ?? null)
-              : null;
-          const active = assigned === member.user_id;
+              ? (weeklyDays.find((d) => d.weekday === weekdayPicker)?.memberIds ?? [])
+              : [];
+          const active = assigned.includes(member.user_id);
           return (
             <Pressable
               key={member.user_id}
-              onPress={() => weekdayPicker !== null && assignWeekday(weekdayPicker, member.user_id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              onPress={() =>
+                weekdayPicker !== null && toggleWeekdayMember(weekdayPicker, member.user_id)
+              }
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: active }}
+              accessibilityLabel={member.profile.full_name}
               className={cn(
                 'flex-row items-center justify-between rounded-xl border px-3.5 py-3',
                 active
@@ -540,7 +567,7 @@ export function TaskForm({
           <Button
             variant="ghost"
             size="sm"
-            onPress={() => assignWeekday(weekdayPicker, null)}
+            onPress={() => clearWeekday(weekdayPicker)}
           >
             Clear this day
           </Button>

@@ -226,6 +226,22 @@ export type Database = {
         Insert: { assignment_id: string; user_id: string };
         Update: never;
       };
+      assignment_covers: {
+        Row: {
+          id: string;
+          household_id: string;
+          assignment_id: string;
+          task_id: string;
+          assigned_date: string;
+          covered_user_id: string;
+          cover_user_id: string;
+          kind: string;
+          actor_id: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+      };
       task_completions: {
         Row: {
           id: string;
@@ -377,6 +393,19 @@ export type Database = {
           p_action: RotationAction;
           p_target?: string | null;
           p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      cover_assignment: {
+        Args: { p_assignment_id: string; p_covered_user_id: string; p_cover_user_id: string };
+        Returns: Json;
+      };
+      swap_assignment_members: {
+        Args: {
+          p_assignment_a: string;
+          p_user_a: string;
+          p_assignment_b: string;
+          p_user_b: string;
         };
         Returns: Json;
       };

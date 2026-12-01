@@ -39,8 +39,8 @@ describe('buildScheduleConfig — fixed weekly', () => {
       form({
         schedule_type: 'fixed_weekly',
         weeklyDays: [
-          { weekday: 0, memberId: 'ankit' }, // Monday  → dow 1
-          { weekday: 6, memberId: 'ashish' }, // Sunday  → dow 0
+          { weekday: 0, memberIds: ['ankit'] }, // Monday  → dow 1
+          { weekday: 6, memberIds: ['ashish'] }, // Sunday  → dow 0
         ],
       }),
     );
@@ -53,14 +53,26 @@ describe('buildScheduleConfig — fixed weekly', () => {
     expect(config.memberIds).toEqual(['ankit', 'ashish']);
   });
 
+  it('keeps everyone who shares a weekday', () => {
+    const config = buildScheduleConfig(
+      form({
+        schedule_type: 'fixed_weekly',
+        weeklyDays: [{ weekday: 5, memberIds: ['anmol', 'adarsh'] }], // Saturday
+      }),
+    );
+
+    expect(config.weekdayAssignees).toEqual({ 6: ['anmol', 'adarsh'] });
+    expect(config.memberIds).toEqual(['anmol', 'adarsh']);
+  });
+
   it('sorts the rota by weekday regardless of input order', () => {
     const config = buildScheduleConfig(
       form({
         schedule_type: 'fixed_weekly',
         weeklyDays: [
-          { weekday: 4, memberId: 'c' },
-          { weekday: 0, memberId: 'a' },
-          { weekday: 2, memberId: 'b' },
+          { weekday: 4, memberIds: ['c'] },
+          { weekday: 0, memberIds: ['a'] },
+          { weekday: 2, memberIds: ['b'] },
         ],
       }),
     );
@@ -74,9 +86,9 @@ describe('buildScheduleConfig — fixed weekly', () => {
       form({
         schedule_type: 'fixed_weekly',
         weeklyDays: [
-          { weekday: 0, memberId: 'ankit' },
-          { weekday: 1, memberId: 'ankit' },
-          { weekday: 2, memberId: 'adarsh' },
+          { weekday: 0, memberIds: ['ankit'] },
+          { weekday: 1, memberIds: ['ankit'] },
+          { weekday: 2, memberIds: ['adarsh'] },
         ],
       }),
     );
@@ -109,9 +121,9 @@ describe('parseScheduleConfig — reading a task back for editing', () => {
     const original = form({
       schedule_type: 'fixed_weekly',
       weeklyDays: [
-        { weekday: 0, memberId: 'ankit' },
-        { weekday: 3, memberId: 'adarsh' },
-        { weekday: 6, memberId: 'ashish' },
+        { weekday: 0, memberIds: ['ankit'] },
+        { weekday: 3, memberIds: ['adarsh'] },
+        { weekday: 6, memberIds: ['ashish'] },
       ],
     });
 
@@ -119,9 +131,22 @@ describe('parseScheduleConfig — reading a task back for editing', () => {
     const parsed = parseScheduleConfig('fixed_weekly', config);
 
     expect(parsed.weeklyDays).toEqual([
-      { weekday: 0, memberId: 'ankit' },
-      { weekday: 3, memberId: 'adarsh' },
-      { weekday: 6, memberId: 'ashish' },
+      { weekday: 0, memberIds: ['ankit'] },
+      { weekday: 3, memberIds: ['adarsh'] },
+      { weekday: 6, memberIds: ['ashish'] },
+    ]);
+  });
+
+  it('round-trips several people on one weekday', () => {
+    const original = form({
+      schedule_type: 'fixed_weekly',
+      weeklyDays: [{ weekday: 5, memberIds: ['anmol', 'adarsh', 'ashish'] }],
+    });
+
+    const parsed = parseScheduleConfig('fixed_weekly', buildScheduleConfig(original));
+
+    expect(parsed.weeklyDays).toEqual([
+      { weekday: 5, memberIds: ['anmol', 'adarsh', 'ashish'] },
     ]);
   });
 
@@ -150,7 +175,7 @@ describe('parseScheduleConfig — reading a task back for editing', () => {
     });
 
     expect(parsed.memberIds).toEqual(['valid']);
-    expect(parsed.weeklyDays).toEqual([{ weekday: 1, memberId: 'valid' }]);
+    expect(parsed.weeklyDays).toEqual([{ weekday: 1, memberIds: ['valid'] }]);
   });
 
   it('falls back to the shared pool when only weekdays are stored', () => {
@@ -159,8 +184,8 @@ describe('parseScheduleConfig — reading a task back for editing', () => {
       memberIds: ['ankit', 'adarsh'],
     });
     expect(parsed.weeklyDays).toEqual([
-      { weekday: 0, memberId: 'ankit' },
-      { weekday: 2, memberId: 'adarsh' },
+      { weekday: 0, memberIds: ['ankit'] },
+      { weekday: 2, memberIds: ['adarsh'] },
     ]);
   });
 });

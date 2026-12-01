@@ -117,6 +117,62 @@ begin
 end
 $$;
 
+-- ── one weekday can be shared by several people ─────────────────────────────
+-- The product promise: a single task can be done by two (or more) flatmates.
+do $$
+declare
+  v_task uuid;
+  v_count int;
+  v_day date;
+  v_adarsh uuid := '22222222-2222-2222-2222-222222222222';
+  v_anmol  uuid := '33333333-3333-3333-3333-333333333333';
+begin
+  select (public.save_task(
+    p_household_id => '99999999-9999-9999-9999-999999999999',
+    p_title => 'Deep clean',
+    p_category => 'cleaning',
+    p_schedule_type => 'fixed_weekly',
+    p_start_date => public.test_today(),
+    p_config => jsonb_build_object(
+      'weekdays', to_jsonb(array[0,1,2,3,4,5,6]),
+      'weekdayAssignees', (
+        select jsonb_object_agg(g::text, to_jsonb(array[v_anmol, v_adarsh]))
+        from generate_series(0, 6) g
+      ),
+      'memberIds', to_jsonb(array[v_anmol, v_adarsh])
+    )
+  ) ->> 'id')::uuid into v_task;
+
+  perform public.materialize_assignments('99999999-9999-9999-9999-999999999999',
+                                         public.test_today(), public.test_today() + 6);
+
+  for v_day in select generate_series(public.test_today(), public.test_today() + 6, '1 day')::date loop
+    select count(*) into v_count
+    from public.task_assignment_assignees aa
+    join public.task_assignments a on a.id = aa.assignment_id
+    where a.task_id = v_task and a.assigned_date = v_day;
+
+    if v_count <> 2 then
+      raise exception 'ASSERTION FAILED: shared weekday on % should have 2 people, got %', v_day, v_count;
+    end if;
+  end loop;
+  raise notice 'ok - a shared weekday materialises two responsible people';
+
+  perform public.assert_true(
+    exists (select 1 from public.task_assignment_assignees aa
+            join public.task_assignments a on a.id = aa.assignment_id
+            where a.task_id = v_task
+              and a.assigned_date = public.test_today()
+              and aa.user_id = v_anmol)
+    and exists (select 1 from public.task_assignment_assignees aa
+                join public.task_assignments a on a.id = aa.assignment_id
+                where a.task_id = v_task
+                  and a.assigned_date = public.test_today()
+                  and aa.user_id = v_adarsh),
+    'the shared weekday records both responsible people');
+end
+$$;
+
 -- ── daily shared tasks keep every responsible member ─────────────────────────
 do $$
 declare

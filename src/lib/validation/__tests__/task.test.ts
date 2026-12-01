@@ -58,26 +58,36 @@ describe('task form — common rules', () => {
 });
 
 describe('task form — fixed weekly', () => {
-  const weekly = (weeklyDays: { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; memberId: string }[]) =>
+  const weekly = (weeklyDays: { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; memberIds: string[] }[]) =>
     taskFormSchema.safeParse(
       base({ schedule_type: 'fixed_weekly', weeklyDays, memberIds: [] }),
     );
+
   it('needs at least one weekday', () => {
     expect(weekly([]).success).toBe(false);
   });
 
   it('accepts one member per weekday', () => {
     const result = weekly([
-      { weekday: 0, memberId: 'ankit' },
-      { weekday: 3, memberId: 'adarsh' },
+      { weekday: 0, memberIds: ['ankit'] },
+      { weekday: 3, memberIds: ['adarsh'] },
     ]);
     expect(result.success).toBe(true);
   });
 
+  it('accepts several members sharing one weekday', () => {
+    const result = weekly([{ weekday: 5, memberIds: ['anmol', 'adarsh', 'ashish'] }]);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a weekday with nobody on it', () => {
+    expect(weekly([{ weekday: 5, memberIds: [] }]).success).toBe(false);
+  });
+
   it('rejects the same weekday twice', () => {
     const result = weekly([
-      { weekday: 0, memberId: 'ankit' },
-      { weekday: 0, memberId: 'adarsh' },
+      { weekday: 0, memberIds: ['ankit'] },
+      { weekday: 0, memberIds: ['adarsh'] },
     ]);
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -90,8 +100,8 @@ describe('task form — fixed weekly', () => {
   });
 
   it('rejects a weekday outside 0–6', () => {
-    expect(weekly([{ weekday: 7, memberId: 'ankit' } as never]).success).toBe(false);
-    expect(weekly([{ weekday: -1, memberId: 'ankit' } as never]).success).toBe(false);
+    expect(weekly([{ weekday: 7, memberIds: ['ankit'] } as never]).success).toBe(false);
+    expect(weekly([{ weekday: -1, memberIds: ['ankit'] } as never]).success).toBe(false);
   });
 });
 

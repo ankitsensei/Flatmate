@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { CoverSheet } from '@/components/task/CoverSheet';
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { AppText, Card, Muted } from '@/components/ui/Card';
@@ -95,6 +96,7 @@ export default function TaskDetailScreen() {
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [memberPickerOpen, setMemberPickerOpen] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   const [rotationAction, setRotationAction] = useState<RotationAction | null>(null);
   const [rotationTarget, setRotationTarget] = useState<string | null>(null);
@@ -102,6 +104,11 @@ export default function TaskDetailScreen() {
   const [memberFilter, setMemberFilter] = useState<string | null>(null);
 
   const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
+
+  // Only these schedules produce dated occurrences the app can move around;
+  // rotations manage their turn separately, and on-demand tasks are undated.
+  const canReassign = !!task && task.state === 'active' &&
+    (task.schedule_type === 'fixed_weekly' || task.schedule_type === 'daily_shared');
 
   // ── "Who did it last?" + stats ─────────────────────────────────────────────
   const completions = useMemo(
@@ -621,6 +628,20 @@ export default function TaskDetailScreen() {
           onPress={openEdit}
         />
 
+        {canReassign && task ? (
+          <SheetAction
+            icon={
+              <ArrowLeftRight size={17} className="text-primary-600 dark:text-primary-400" />
+            }
+            label="Reassign an occurrence"
+            hint="Cover for a flatmate, or swap people between two chores"
+            onPress={() => {
+              setMoreOpen(false);
+              setCoverOpen(true);
+            }}
+          />
+        ) : null}
+
         {isAdmin && task ? (
           <SheetAction
             icon={
@@ -736,6 +757,20 @@ export default function TaskDetailScreen() {
           loading={mutationBusy}
           onConfirm={() => void handleConfirm()}
           onCancel={resetConfirm}
+        />
+      ) : null}
+
+      {/* Cover / swap one occurrence */}
+      {canReassign && task ? (
+        <CoverSheet
+          visible={coverOpen}
+          onClose={() => setCoverOpen(false)}
+          householdId={task.household_id}
+          taskId={task.id}
+          date={today}
+          title={task.title}
+          scheduleType={task.schedule_type}
+          members={members}
         />
       ) : null}
     </>

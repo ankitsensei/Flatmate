@@ -49,13 +49,14 @@ runs on Supabase (Supabase is PostgreSQL).
 
 | File | Contents |
 |---|---|
-| `00001_schema.sql` | 14 tables, foreign keys, indexes, constraints, timestamps |
+| `00001_schema.sql` | 15 tables, foreign keys, indexes, constraints, timestamps |
 | `00002_security_helpers.sql` | `auth` schema emulation helpers used by tests |
 | `00003_household_functions.sql` | create/join household, invitations, members, roles |
 | `00004_task_functions.sql` | `save_task`, `materialize_assignments` (scheduling engine) |
 | `00005_completion_rotation.sql` | `complete_task`, `undo_completion`, `manage_rotation` |
 | `00006_activity.sql` | activity feed + `household_stats` (fair-share statistics) |
 | `00007_rls.sql` | row-level security on every table |
+| `00008_cover_and_swap.sql` | `assignment_covers` audit table, `cover_assignment`, `swap_assignment_members` |
 
 **Key architectural decisions (explained simply)**
 
@@ -81,15 +82,16 @@ runs on Supabase (Supabase is PostgreSQL).
 | File | Proves |
 |---|---|
 | `10_household.sql` | membership, roles, invitations, RLS isolation, last-admin guard |
-| `20_scheduling.sql` | fixed weekly, daily shared, bounds, timezone, history preservation |
+| `20_scheduling.sql` | fixed weekly (incl. shared weekdays), daily shared, bounds, timezone, history preservation |
 | `30_rotation.sql` | advance-on-completion, skip/swap/reassign, rotation history |
 | `40_completions.sql` | assigned vs completed vs contributed, duplicates, corrections |
 | `50_stats.sql` | fair-share math, overdue detection, activity feed |
+| `60_coverage.sql` | cover / swap of one occurrence, audit trail, guard rails, RLS |
 | `90_concurrency.sh` | **simultaneous** completion requests racing in parallel |
 
 **Verified**
 
-- `./scripts/db-local.sh all` → **106 assertions pass**.
+- `./scripts/db-local.sh all` → **110+ assertions pass**.
 - The whole suite was run **3 times in a row** to prove it is re-runnable.
 - The concurrency test runs 5 real parallel database connections and proves:
   - two simultaneous completions of one assignment produce exactly one record;
@@ -193,6 +195,7 @@ Notes:
    | 5 | `00005_completion_rotation.sql` | `complete_task`, `undo`, rotation |
    | 6 | `00006_activity.sql` | activity feed + `household_stats` |
    | 7 | `00007_rls.sql` | row-level security on every table |
+   | 8 | `00008_cover_and_swap.sql` | `assignment_covers` audit table + `cover_assignment` / `swap_assignment_members` |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -203,7 +206,7 @@ Notes:
    where table_schema = 'public' and table_type = 'BASE TABLE';
    ```
 
-   Expect **15**, then retry "Create flat".
+   Expect **16**, then retry "Create flat".
 
 ### If "Create flat" still says "Something went wrong"
 
@@ -227,10 +230,33 @@ confirm it returns one row `sample_code | <10 characters>`. It is safe to
 re-run; the local harness now mirrors Supabase's `extensions` schema so this
 bug is caught by `./scripts/db-local.sh`.
 
+### If "Reassign an occurrence" fails (cover / swap)
+
+The cover-and-swap feature lives in migration
+`00008_cover_and_swap.sql`. If a project was set up before it existed, the
+task detail sheet's **More → Reassign an occurrence** action will not work
+(the database has no `assignment_covers` table or `cover_assignment`
+function). Paste **`supabase/REPAIR_coverage.sql`** into the SQL Editor, run
+it, and confirm you get **five rows, every one `ok = t`**:
+
+```
+         object          | ok
+--------------------------+----
+ assignment_covers        | t
+ covers_select_policy     | t
+ cover_assignment()       | t
+ swap_assignment_members()| t
+ anon_blocked_from_cover_and_swap | t
+```
+
+It is safe to re-run (only `create … if not exists` / `create or replace`),
+and it also installs the version of `materialize_assignments` that never
+deletes an occurrence carrying a recorded cover.
+
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
-all seven files from this machine with `psql` and re-verify every table for
+all eight files from this machine with `psql` and re-verify every table for
 you. Rotate the password afterwards if you prefer.
 
 ### Option C — Supabase CLI
@@ -242,8 +268,18 @@ you. Rotate the password afterwards if you prefer.
 
 ## Manual actions needed from you
 
-1. **[x] Done** — `supabase/SETUP_ALL.sql` applied to the cloud project;
-   all 15 tables and every RPC verified reachable (2026-01-11).
-2. Push notifications need a real device + a development build (Expo Go has
+1. **Run the three repair files** (SQL Editor → paste → Run), then reload the
+   app. They are all safe to re-run:
+   1. `supabase/REPAIR_invite_codes.sql` → expect one row `sample_code |`
+      with 10 characters and **no** `42883` error.
+   2. `supabase/REPAIR_missing_profiles.sql` → expect `missing_profiles | 0`.
+   3. `supabase/REPAIR_coverage.sql` → expect five rows, all `ok = t`
+      (this one enables cover / swap on a project created before migration
+      `00008`).
+   Afterwards retest: **Create invite code**, **Stats → last 30 days**, and
+   **task detail → More → Reassign an occurrence**.
+2. **[x] Done** — `supabase/SETUP_ALL.sql` applied to the cloud project;
+   all 16 tables and every RPC verified reachable (2026-01-11).
+3. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
-3. EAS build/submission credentials when you ship (steps will be provided).
+4. EAS build/submission credentials when you ship (steps will be provided).

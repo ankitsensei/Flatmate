@@ -76,6 +76,7 @@ begin
   delete from public.rotation_states;
   delete from public.task_completion_contributors;
   delete from public.task_completions;
+  delete from public.assignment_covers;
   delete from public.task_assignment_assignees;
   delete from public.task_assignments;
   delete from public.task_schedules;

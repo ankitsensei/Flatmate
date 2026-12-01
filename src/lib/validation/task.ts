@@ -31,7 +31,8 @@ const weekday = z.union([
 
 const weeklyDaySchema = z.object({
   weekday,
-  memberId: z.string().min(1, 'Pick who is responsible'),
+  /** Everyone responsible on that weekday — one is enough, more is allowed. */
+  memberIds: z.array(z.string().min(1)).min(1, 'Pick who is responsible'),
 });
 
 export const taskFormSchema = z
@@ -77,7 +78,8 @@ export const taskFormSchema = z
             message: 'Choose at least one weekday',
           });
         }
-        // One person per weekday keeps the rota unambiguous.
+        // A weekday appears once; everyone responsible on it lives in that
+        // one entry's `memberIds`.
         const seen = new Set<number>();
         values.weeklyDays.forEach((entry, i) => {
           if (seen.has(entry.weekday)) {

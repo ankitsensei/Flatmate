@@ -36,7 +36,9 @@ export function buildScheduleConfig(values: TaskFormValues): Record<string, unkn
       const days = [...values.weeklyDays].sort((a, b) => a.weekday - b.weekday);
       const weekdayAssignees: Record<string, string[]> = {};
       for (const day of days) {
-        weekdayAssignees[toSqlDow(day.weekday)] = [day.memberId];
+        // Several people can share one weekday — the engine takes the whole
+        // array (see `assignment_assignees`).
+        weekdayAssignees[toSqlDow(day.weekday)] = day.memberIds;
       }
       return {
         // Which weekdays this rota covers (SQL dow convention).
@@ -44,7 +46,7 @@ export function buildScheduleConfig(values: TaskFormValues): Record<string, unkn
         // Who is responsible on each of those weekdays.
         weekdayAssignees,
         // A flat pool of everyone involved (used for display + fallback).
-        memberIds: Array.from(new Set(days.map((d) => d.memberId))),
+        memberIds: Array.from(new Set(days.flatMap((d) => d.memberIds))),
       };
     }
 
@@ -66,7 +68,7 @@ export function buildScheduleConfig(values: TaskFormValues): Record<string, unkn
 export function parseScheduleConfig(
   scheduleType: ScheduleType,
   config: Record<string, unknown> | null | undefined,
-): { memberIds: string[]; weeklyDays: { weekday: WeekdayIndex; memberId: string }[] } {
+): { memberIds: string[]; weeklyDays: { weekday: WeekdayIndex; memberIds: string[] }[] } {
   const raw = config ?? {};
 
   const memberIds = Array.isArray(raw.memberIds)
@@ -77,7 +79,7 @@ export function parseScheduleConfig(
     return { memberIds, weeklyDays: [] };
   }
 
-  const weeklyDays: { weekday: WeekdayIndex; memberId: string }[] = [];
+  const weeklyDays: { weekday: WeekdayIndex; memberIds: string[] }[] = [];
 
   const assignees = raw.weekdayAssignees;
   if (assignees && typeof assignees === 'object' && !Array.isArray(assignees)) {
@@ -85,13 +87,13 @@ export function parseScheduleConfig(
       const dow = Number(key);
       if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
 
-      const first = Array.isArray(value)
-        ? value.find((v): v is string => typeof v === 'string')
+      const ids = Array.isArray(value)
+        ? value.filter((v): v is string => typeof v === 'string')
         : typeof value === 'string'
-          ? value
-          : null;
+          ? [value]
+          : [];
 
-      if (first) weeklyDays.push({ weekday: fromSqlDow(dow), memberId: first });
+      if (ids.length > 0) weeklyDays.push({ weekday: fromSqlDow(dow), memberIds: ids });
     }
   }
 
@@ -101,7 +103,7 @@ export function parseScheduleConfig(
       if (typeof dow !== 'number' || dow < 0 || dow > 6) continue;
       weeklyDays.push({
         weekday: fromSqlDow(dow),
-        memberId: memberIds[weeklyDays.length % memberIds.length]!,
+        memberIds: [memberIds[weeklyDays.length % memberIds.length]!],
       });
     }
   }

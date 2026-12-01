@@ -26,9 +26,11 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import {
+  materializeNotice,
   useActivity,
   useCompletionsForDate,
   useDayAssignments,
+  useMaterializeAssignments,
   useRecentCompletions,
   useRotations,
   useUndoCompletion,
@@ -56,6 +58,8 @@ export default function DashboardScreen() {
 
   const membersQuery = useMembers(householdId);
   const assignmentsQuery = useDayAssignments(householdId, today);
+  // Dated rows only exist once they have been materialised; see the hook.
+  const materializeQuery = useMaterializeAssignments(householdId, today);
   const completionsQuery = useCompletionsForDate(householdId, today);
   const rotationsQuery = useRotations(householdId);
   const recentQuery = useRecentCompletions(householdId, 5);
@@ -80,9 +84,18 @@ export default function DashboardScreen() {
   const activities = activityQuery.data?.pages.flatMap((p) => p.items).slice(0, 5) ?? [];
 
   const loading =
-    assignmentsQuery.isLoading || membersQuery.isLoading || rotationsQuery.isLoading;
+    assignmentsQuery.isLoading ||
+    membersQuery.isLoading ||
+    rotationsQuery.isLoading ||
+    // Nothing can be listed until the dated rows exist — don't flash the
+    // "nothing scheduled today" empty state while that is still running.
+    materializeQuery.isLoading;
+
+  const scheduleNotice = materializeNotice(materializeQuery.error, isOnline);
 
   const refreshAll = async () => {
+    // Regenerate dated rows first so the refetch below sees a full day.
+    await materializeQuery.refetch();
     await Promise.all([
       assignmentsQuery.refetch(),
       completionsQuery.refetch(),
@@ -160,6 +173,26 @@ export default function DashboardScreen() {
           >
             <AppText variant="caption" className="font-bold text-warning">
               Sync
+            </AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Schedule could not be generated — explain, never silently hide it. */}
+      {scheduleNotice ? (
+        <View className="flex-row items-center gap-2 rounded-xl bg-danger/10 px-3.5 py-2.5">
+          <TriangleAlert size={15} className="text-danger" />
+          <AppText variant="caption" className="flex-1 text-danger">
+            {scheduleNotice}
+          </AppText>
+          <Pressable
+            onPress={() => void materializeQuery.refetch()}
+            accessibilityRole="button"
+            accessibilityLabel="Try again"
+            className="rounded-lg bg-danger/15 px-2.5 py-1 active:opacity-70"
+          >
+            <AppText variant="caption" className="font-bold text-danger">
+              Retry
             </AppText>
           </Pressable>
         </View>

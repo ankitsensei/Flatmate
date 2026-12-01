@@ -17,6 +17,7 @@ import { useMembers } from '@/lib/queries/household';
 import {
   useAssignments,
   useCompletionsForDate,
+  useMaterializeAssignments,
   useRotations,
   useTasks,
   useUndoCompletion,
@@ -66,6 +67,9 @@ export default function TasksScreen() {
   const tasksQuery = useTasks(householdId, stateFilter === 'archived');
   const membersQuery = useMembers(householdId);
   const assignmentsQuery = useAssignments(householdId, today, today);
+  // Dated rows only exist once they have been materialised (see the hook) —
+  // without them every row below would render with no responsible members.
+  useMaterializeAssignments(householdId, today);
   const completionsQuery = useCompletionsForDate(householdId, today);
   const rotationsQuery = useRotations(householdId);
   const undoMutation = useUndoCompletion();

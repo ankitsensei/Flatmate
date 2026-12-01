@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { qk } from '@/lib/queries/keys';
 import { supabase } from '@/lib/supabase/client';
@@ -648,5 +654,133 @@ export function useManageRotation() {
       void qc.invalidateQueries({ queryKey: ['activity', vars.householdId] });
       void qc.invalidateQueries({ queryKey: ['history', vars.taskId] });
     },
+  });
+}
+
+// ── Dated occurrences ───────────────────────────────────────────────────────
+
+/**
+ * Generates (and re-syncs) the dated occurrence rows that every list renders.
+ *
+ * `materialize_assignments` is the *only* thing that writes `task_assignments`
+ * for a future date — without it a household would see an empty "due today"
+ * list until somebody happened to complete something. Every screen that shows
+ * occurrences calls this; it is idempotent, so running it again never
+ * duplicates or rewrites anything that matters.
+ *
+ * It is modelled as a query on purpose: React Query then deduplicates the call
+ * across screens and caches the result for `staleTime`, so opening the tabs
+ * in any order still costs one request, not one per screen.
+ *
+ * Being offline is expected and says nothing to the user (the rows are simply
+ * regenerated next time). Anything else comes back as `notice` so a screen can
+ * explain why its list is empty.
+ */
+export function useMaterializeAssignments(householdId: string | null | undefined, date: string) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ['materialize', householdId ?? '', date],
+    enabled: !!householdId,
+    // Long enough that tab-hopping is free, short enough that a failed attempt
+    // (offline) is retried as soon as the user comes back to the screen.
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async (): Promise<unknown> => {
+      const { data, error } = await supabase.rpc('materialize_assignments', {
+        p_household_id: householdId!,
+      });
+      if (error) {
+        const message = toUserMessage(error);
+        throw Object.assign(new Error(message), { offline: isOfflineError(error) });
+      }
+      // Occurrences changed underneath the lists that are already on screen.
+      void qc.invalidateQueries({ queryKey: ['assignments', householdId] });
+      return data;
+    },
+  });
+}
+
+/** True when `useMaterializeAssignments` failed for a reason worth showing. */
+export function materializeNotice(
+  error: unknown,
+  isOnline: boolean,
+): string | null {
+  if (!error || !isOnline) return null;
+  const offline = (error as { offline?: boolean }).offline === true;
+  return offline ? null : error instanceof Error ? error.message : null;
+}
+
+// ── Cover / swap ────────────────────────────────────────────────────────────
+
+/**
+ * "Adarsh is out for breakfast — Ankit does it in his place."
+ *
+ * Replaces ONE responsible person on ONE pending occurrence. The flat's
+ * history is untouched: only `task_assignment_assignees` for that date changes
+ * and the change is recorded in `assignment_covers`.
+ */
+export type CoverAssignmentInput = {
+  householdId: string;
+  taskId: string;
+  assignmentId: string;
+  /** Who is away. */
+  coveredUserId: string;
+  /** Who takes over. */
+  coverUserId: string;
+};
+
+/**
+ * "I'll take your breakfast if you take my dinner."
+ *
+ * Exchanges one responsible person between TWO pending occurrences — a fair
+ * trade rather than somebody doing two jobs.
+ */
+export type SwapAssignmentInput = {
+  householdId: string;
+  taskId: string;
+  assignmentA: string;
+  userA: string;
+  assignmentB: string;
+  userB: string;
+};
+
+function invalidateOccurrences(qc: QueryClient, householdId: string, taskId: string) {
+  void qc.invalidateQueries({ queryKey: ['assignments', householdId] });
+  void qc.invalidateQueries({ queryKey: ['tasks', householdId] });
+  void qc.invalidateQueries({ queryKey: ['activity', householdId] });
+  void qc.invalidateQueries({ queryKey: ['stats', householdId] });
+  void qc.invalidateQueries({ queryKey: qk.task(taskId) });
+}
+
+export function useCoverAssignment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CoverAssignmentInput) => {
+      const { data, error } = await supabase.rpc('cover_assignment', {
+        p_assignment_id: input.assignmentId,
+        p_covered_user_id: input.coveredUserId,
+        p_cover_user_id: input.coverUserId,
+      });
+      if (error) throw new Error(toUserMessage(error));
+      return data;
+    },
+    onSuccess: (_d, vars) => invalidateOccurrences(qc, vars.householdId, vars.taskId),
+  });
+}
+
+export function useSwapAssignmentMembers() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: SwapAssignmentInput) => {
+      const { data, error } = await supabase.rpc('swap_assignment_members', {
+        p_assignment_a: input.assignmentA,
+        p_user_a: input.userA,
+        p_assignment_b: input.assignmentB,
+        p_user_b: input.userB,
+      });
+      if (error) throw new Error(toUserMessage(error));
+      return data;
+    },
+    onSuccess: (_d, vars) => invalidateOccurrences(qc, vars.householdId, vars.taskId),
   });
 }
