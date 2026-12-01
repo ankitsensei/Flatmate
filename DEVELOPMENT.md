@@ -290,6 +290,18 @@ npx eas-cli@latest build -p android --profile preview
   Send that link to users: tap → download → install (Android may ask to allow
   installs from the browser).
 
+### App icon and splash
+
+`assets/images/icon.png` is the source artwork (1254×1254, transparent).
+The launcher/splash files are generated from it:
+
+- `app-icon.png` — 1024×1024 opaque (warm white `#faf9f7`) app icon
+- `android-icon-foreground.png` / `android-icon-monochrome.png` — adaptive
+  icon layers (logo inside the 66% safe zone + themed-icon silhouette)
+- `splash-logo.png` — white silhouette shown on the emerald splash
+
+If you change the logo, regenerate these from `icon.png` before building.
+
 ### Environment variables (already uploaded once)
 
 Cloud builds do **not** upload your local `.env` (it is gitignored), so the
