@@ -266,6 +266,64 @@ you. Rotate the password afterwards if you prefer.
 
 ---
 
+## Share the app as an APK (EAS cloud build)
+
+No Xcode/Android Studio needed — Expo builds it in the cloud and gives you a
+download link you can send to anyone on Android.
+
+### One-time setup
+
+1. Log in to Expo (free account): `npx eas-cli@latest login`.
+2. The project is already linked (`extra.eas.projectId` in `app.json`).
+
+### Build the APK
+
+```bash
+npx eas-cli@latest build -p android --profile preview
+```
+
+- `preview` is defined in `eas.json`: it produces an **.apk** (direct install,
+  no store), while `production` produces the **.aab** used by Google Play.
+- First build asks to generate an **Android keystore** → answer **Yes**
+  (Expo stores it; keep using the same Expo account to keep updating the app).
+- When it finishes, EAS prints a link like `https://expo.dev/artifacts/...`.
+  Send that link to users: tap → download → install (Android may ask to allow
+  installs from the browser).
+
+### Environment variables (already uploaded once)
+
+Cloud builds do **not** upload your local `.env` (it is gitignored), so the
+Supabase values live in EAS project settings instead:
+
+```bash
+npx eas-cli@latest env:list production
+```
+
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set for the
+`production` and `preview` environments. If you ever rotate them, update both
+with `npx eas-cli@latest env:set …` (the anon key is public by design — never
+upload the `service_role` key).
+
+### Sentry source maps
+
+`@sentry/react-native` is configured with `disableAutoUpload: true` because no
+Sentry org/auth token exists yet — without it the Gradle task
+`createBundleReleaseJsAndAssets_SentryUpload` fails the whole build. When you
+create a Sentry project: remove that flag from the plugin config in `app.json`
+and set `SENTRY_AUTH_TOKEN` (plus `SENTRY_ORG` / `SENTRY_PROJECT`) as EAS
+environment variables.
+
+### Notes for real users
+
+- **Android only** with this APK. iPhone users need TestFlight or the App
+  Store (requires an Apple Developer account).
+- **Remote push notifications** need FCM credentials (a Firebase project) in
+  EAS; local daily reminders work without it.
+- Every new build increments the version automatically
+  (`appVersionSource: "remote"` + `autoIncrement` on `production`).
+
+---
+
 ## Manual actions needed from you
 
 1. **Run the three repair files** (SQL Editor → paste → Run), then reload the
