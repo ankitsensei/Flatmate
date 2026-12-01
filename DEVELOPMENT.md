@@ -292,15 +292,16 @@ npx eas-cli@latest build -p android --profile preview
 
 ### App icon and splash
 
-`assets/images/icon.png` is the source artwork (1254×1254, transparent).
-The launcher/splash files are generated from it:
+`assets/images/icon.png` is the source artwork (1254×1254, opaque black
+background) **and** the top-level app icon, so Android and iOS use it directly.
+The Android adaptive layers and splash are generated from it:
 
-- `app-icon.png` — 1024×1024 opaque (warm white `#faf9f7`) app icon
 - `android-icon-foreground.png` / `android-icon-monochrome.png` — adaptive
-  icon layers (logo inside the 66% safe zone + themed-icon silhouette)
+  icon layers (green artwork keyed off black, inside the ~62% safe zone +
+  themed-icon silhouette); `backgroundColor` is `#000000`
 - `splash-logo.png` — white silhouette shown on the emerald splash
 
-If you change the logo, regenerate these from `icon.png` before building.
+If you replace `icon.png`, regenerate these three files before building.
 
 ### Environment variables (already uploaded once)
 
