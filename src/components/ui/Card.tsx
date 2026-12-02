@@ -21,6 +21,7 @@ export function Card({ className, ...rest }: ViewProps & { className?: string })
 type TypographyVariant =
   | 'display'
   | 'title'
+  | 'entity'
   | 'heading'
   | 'subheading'
   | 'body'
@@ -37,6 +38,9 @@ type TypographyVariant =
 const TYPE: Record<TypographyVariant, string> = {
   display: 'font-heading text-display-lg uppercase',
   title: 'font-heading text-display-md uppercase',
+  // Same scale as `title`, without the all-caps treatment: for titles that
+  // are user data (a task's name), where shouting the text would be wrong.
+  entity: 'font-heading text-display-md',
   heading: 'font-heading text-headline-md',
   subheading: 'font-label text-base',
   body: 'font-sans text-[15px]',

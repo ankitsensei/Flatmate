@@ -172,8 +172,16 @@ runs on Supabase (Supabase is PostgreSQL).
      `shadow-*` utility is used anywhere.
 - `npx tsc --noEmit` clean, `npx expo lint` 0 errors / 1 pre-existing
   React-Hook-Form warning, `npx jest` **143/143 across 13 suites**,
-  `npx expo-doctor` 20/20 checks. Home and Tasks screens visually verified on
-  the iOS simulator (Expo Go, SDK 58).
+  `npx expo-doctor` 20/20 checks. Home, Tasks, Stats, task detail (with
+  history and rotation) and the New Task form were visually verified on the
+  iOS simulator (Expo Go, SDK 58).
+- Polish found during those visual checks:
+  - Task names use the new `entity` type variant — the display scale without
+    the all-caps treatment, so user data is not shouted.
+  - The title field validates on blur only once it has content; an
+    auto-focused empty field that loses focus no longer opens with a red
+    "Give the task a name" error.
+  - Date tiles show `2 Dec 2026` instead of raw ISO dates.
 
 ---
 

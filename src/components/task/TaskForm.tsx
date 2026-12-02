@@ -12,7 +12,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { CATEGORIES, WEEKDAYS_LONG, type Member, type ScheduleType, type WeekdayIndex } from '@/types/domain';
 import { defaultTaskForm, taskFormSchema, type TaskFormValues } from '@/lib/validation/task';
-import { formatTime24, todayIn } from '@/lib/scheduling';
+import { formatDateShort, formatTime24, todayIn } from '@/lib/scheduling';
 
 /**
  * The create/edit task form.
@@ -135,7 +135,12 @@ export function TaskForm({
               label="Task name"
               value={value}
               onChangeText={onChange}
-              onBlur={onBlur}
+              // Only validate on blur once there is something to validate; an
+              // empty field that was auto-focused and lost focus (app switch,
+              // permission prompt) should not open with a red error.
+              onBlur={() => {
+                if (value.trim().length > 0) onBlur();
+              }}
               error={errors.title?.message}
               placeholder="e.g. Take out the trash"
               maxLength={80}
@@ -377,7 +382,7 @@ export function TaskForm({
             <View>
               <Muted className="text-2xs">Starts</Muted>
               <AppText variant="subheading">
-                {startDate}
+                {dateLabel(startDate)}
               </AppText>
             </View>
             <Calendar size={16} color="#A1A1AA" />
@@ -393,7 +398,7 @@ export function TaskForm({
                 variant="body"
                 className={cn('font-label', !endDate && 'text-on-surface-variant')}
               >
-                {endDate || 'No end'}
+                {endDate ? dateLabel(endDate) : 'No end'}
               </AppText>
             </View>
             <Calendar size={16} color="#A1A1AA" />
@@ -574,4 +579,9 @@ export function TaskForm({
       </Sheet>
     </View>
   );
+}
+
+/** "2 Dec 2026" — compact enough for the half-width date tiles. */
+function dateLabel(iso: string): string {
+  return `${formatDateShort(iso)} ${iso.slice(0, 4)}`;
 }

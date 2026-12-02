@@ -539,7 +539,7 @@ export default function TaskDetailScreen() {
               className="h-14 w-14"
             />
             <View className="flex-1 gap-2">
-              <AppText variant="title">{task.title}</AppText>
+              <AppText variant="entity">{task.title}</AppText>
               <View className="flex-row flex-wrap items-center gap-1.5">
                 <Badge tone="primary">{categoryLabel}</Badge>
                 <Badge tone="neutral">{SCHEDULE_LABELS[task.schedule_type]}</Badge>
