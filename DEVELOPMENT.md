@@ -198,9 +198,9 @@ runs on Supabase (Supabase is PostgreSQL).
 - The selection is written as one `performed_by` plus the rest in
   `task_completion_contributors`; `household_stats` splits the point evenly,
   so Breakfast done by Adarsh + Anmol counts **0.5 each**.
-- On shared tasks the detail screen now reads contributors as co-doers
-  ("Done by Adarsh & Anmol"), not as helpers. Other schedules keep the
-  single performer + optional "Who helped?" step.
+- On shared tasks the detail screen and Home's "Recently done" row read
+  contributors as co-doers ("Adarsh & Anmol"), not as helpers. Other schedules
+  keep the single performer + optional "Who helped?" step.
 - **Activity + Stats now read every participant (2 Dec 2026).** The
   completion row is inserted before its contributors, so the old activity
   trigger recorded only the performer ("Adarsh completed Breakfast"). A

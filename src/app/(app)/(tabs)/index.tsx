@@ -25,6 +25,7 @@ import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { TaskCard } from '@/components/task/TaskCard';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useActiveHousehold } from '@/lib/household/active-household';
+import { joinNames } from '@/lib/names';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import {
   materializeNotice,
@@ -350,8 +351,13 @@ export default function DashboardScreen() {
           </SectionTitle>
           <Card className="overflow-hidden p-0">
             {recent.map((completion, index) => {
-              const performer = members.find((m) => m.user_id === completion.performed_by);
+              const doerIds = [completion.performed_by, ...completion.contributors];
+              const doerNames = doerIds
+                .map((id) => members.find((m) => m.user_id === id)?.profile.full_name)
+                .filter((name): name is string => Boolean(name));
               const submitter = members.find((m) => m.user_id === completion.completed_by);
+              const recordedBy =
+                submitter && !doerIds.includes(submitter.user_id) ? submitter : undefined;
               return (
                 <View
                   key={completion.id}
@@ -371,9 +377,9 @@ export default function DashboardScreen() {
                       {completion.task?.title ?? 'Chore'}
                     </AppText>
                     <Muted className="mt-0.5 text-2xs">
-                      {performer?.profile.full_name ?? 'Someone'}
-                      {submitter && submitter.user_id !== completion.performed_by
-                        ? ` · recorded by ${submitter.profile.full_name}`
+                      {doerNames.length > 0 ? joinNames(doerNames) : 'Someone'}
+                      {recordedBy
+                        ? ` · recorded by ${recordedBy.profile.full_name}`
                         : ''}
                     </Muted>
                   </View>

@@ -28,6 +28,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Confirm, Sheet } from '@/components/ui/Sheet';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { useActiveHousehold } from '@/lib/household/active-household';
+import { joinNames } from '@/lib/names';
 import { useMembers } from '@/lib/queries/household';
 import {
   useManageRotation,
@@ -922,14 +923,6 @@ function memberNames(members: Member[], ids: string[]): string[] {
 /** Everyone who took part in a completion, performer first. */
 function doerNames(members: Member[], completion: CompletionWithRelations): string[] {
   return memberNames(members, [completion.performed_by, ...completion.contributors]);
-}
-
-/** "Adarsh", "Adarsh & Anmol", "Adarsh, Anmol & Ankit". */
-function joinNames(names: string[]): string {
-  if (names.length === 0) return 'Unknown';
-  if (names.length === 1) return names[0] ?? 'Unknown';
-  if (names.length === 2) return `${names[0]} & ${names[1]}`;
-  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
 }
 
 /** Contributors of a completion, minus the person who performed it. */
