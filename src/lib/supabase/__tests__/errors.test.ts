@@ -38,6 +38,33 @@ describe('toUserMessage', () => {
     );
   });
 
+  it('maps the Supabase email rate limit (429) to a clear message', () => {
+    // Exactly what a sign-up returns once the built-in mailer's hourly quota
+    // is used up. Before this mapping the screen said "Something went wrong".
+    const error = {
+      code: 'over_email_send_rate_limit',
+      status: 429,
+      message: 'email rate limit exceeded',
+    };
+    expect(toUserMessage(error)).toMatch(/Too many sign-up emails/);
+    expect(errorCode(error)).toBe('over_email_send_rate_limit');
+  });
+
+  it('maps a raw GoTrue 429 payload without a structured code', () => {
+    const raw =
+      '{"code":429,"error_code":"over_email_send_rate_limit","msg":"email rate limit exceeded"}';
+    expect(toUserMessage(new Error(raw))).toMatch(/Too many sign-up emails/);
+  });
+
+  it('maps an existing account and an invalid address', () => {
+    expect(toUserMessage({ code: 'user_already_exists', message: 'User already registered' })).toBe(
+      'An account with this email already exists.',
+    );
+    expect(toUserMessage({ code: 'email_address_invalid', message: 'Email address is invalid' })).toBe(
+      'That email address looks invalid. Check it and try again.',
+    );
+  });
+
   it('maps a missing-record foreign key (23503) to the repair hint', () => {
     // "Create flat" failed exactly like this when the account predated the
     // migrations: households.created_by references profiles(id), and the

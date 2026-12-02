@@ -104,8 +104,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     assertConfigured();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(toUserMessage(error));
+    // Publish the session before the caller navigates. The auth event does
+    // this too, but a screen that calls `router.replace` right after sign-in
+    // must not race the listener and hit the "no session" guard.
+    if (data.session) setSession(data.session);
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
@@ -119,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Supabase returns no session when email confirmation is required.
     const needsEmailConfirmation = !data.session;
+    if (data.session) setSession(data.session);
     if (data.user && !needsEmailConfirmation) {
       // The profile row is created by a database trigger; nudge the name in.
       await supabase.from('profiles').update({ full_name: fullName }).eq('id', data.user.id);

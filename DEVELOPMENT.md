@@ -323,6 +323,27 @@ Notes:
 
    Expect **16**, then retry "Create flat".
 
+### If sign-up says "Something went wrong"
+
+The Supabase **built-in email service** is for testing only and allows about
+two messages per hour. Once that quota is used, GoTrue answers with HTTP 429
+`over_email_send_rate_limit`; builds before `1ef4c95` did not recognise that
+code and showed the generic fallback.
+
+- **Current setting (2 Dec 2026):** *Confirm email* is **off** for this
+  project, so signing up creates the account and returns a session
+  immediately — no email is sent, and the hourly limit no longer applies.
+- To check or change it: **Authentication → Sign In / Providers → User
+  Signups → Confirm email → Save**.
+- If you want confirmation emails, configure a real SMTP provider
+  (**Authentication → Emails → SMTP Settings**, e.g. Resend or Brevo) and
+  turn *Confirm email* back on. Do not rely on the built-in mailer for real
+  users.
+- The app now maps `over_email_send_rate_limit`, `email_address_invalid`,
+  `email_exists`, `unexpected_failure` and the trigger/SMTP messages to
+  readable text in `src/lib/supabase/errors.ts`, with tests in
+  `src/lib/supabase/__tests__/errors.test.ts`.
+
 ### If "Create flat" still says "Something went wrong"
 
 Your account may predate the migrations (you registered before the tables
@@ -481,6 +502,9 @@ environment variables.
    **task detail → More → Reassign an occurrence**.
 2. **[x] Done** — `supabase/SETUP_ALL.sql` applied to the cloud project;
    all 16 tables and every RPC verified reachable (2026-01-11).
-3. Push notifications need a real device + a development build (Expo Go has
+3. **[x] Done** — *Confirm email* turned **off** (2 Dec 2026). Sign-up now
+   returns a session immediately and never touches the built-in mailer's
+   hourly limit; the 429 is also mapped to a readable message in the app.
+4. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
-4. EAS build/submission credentials when you ship (steps will be provided).
+5. EAS build/submission credentials when you ship (steps will be provided).

@@ -16,6 +16,26 @@ const MESSAGES: Record<string, string> = {
   weak_password: 'Please choose a password with at least 8 characters.',
   session_expired: 'Your session expired. Please sign in again.',
   signup_disabled: 'Sign-ups are disabled on this project.',
+  email_provider_disabled: 'Email sign-ups are turned off on this project.',
+  email_address_invalid: 'That email address looks invalid. Check it and try again.',
+  email_exists: 'An account with this email already exists. Sign in instead.',
+  validation_failed: 'Please check the details and try again.',
+  // Supabase's built-in mailer allows only a couple of emails per hour. This
+  // is the 429 a new account hits after a few sign-up attempts — it used to
+  // fall through to the generic "Something went wrong" message.
+  over_email_send_rate_limit:
+    'Too many sign-up emails were sent from this project in the last hour. Please wait a while and try again.',
+  email_rate_limit_exceeded:
+    'Too many emails were sent from this project in the last hour. Please wait a while and try again.',
+  over_request_rate_limit: 'Too many attempts. Please wait a moment and try again.',
+  unexpected_failure:
+    'The server could not finish creating the account. Please try again in a moment.',
+  'email rate limit exceeded':
+    'Too many sign-up emails were sent from this project in the last hour. Please wait a while and try again.',
+  'Error sending confirmation email':
+    "The confirmation email couldn't be sent. Check the project's email settings, or turn off email confirmation — see DEVELOPMENT.md.",
+  'Database error saving new user':
+    'The server could not create your profile. The database trigger needs attention — see DEVELOPMENT.md.',
 
   // households / members
   not_authorized: "You don't have permission to do that.",
@@ -84,10 +104,16 @@ function extractCode(raw: string): string {
   const jsonMatch = raw.match(/"message"\s*:\s*"([^"]+)"/);
   const message = jsonMatch ? jsonMatch[1] : raw;
 
+  // GoTrue's JSON puts the stable name in `error_code`, not `message`
+  // (e.g. {"code":429,"error_code":"over_email_send_rate_limit"}).
+  const errorCodeMatch = raw.match(/"error_code"\s*:\s*"([^"]+)"/);
+  if (errorCodeMatch && MESSAGES[errorCodeMatch[1]]) return errorCodeMatch[1];
+
   // Take the first token if it looks like a snake_case code.
   const token = message.trim().split(/[\s(]/)[0].replace(/[.:]+$/, '');
   if (MESSAGES[token]) return token;
-  if (MESSAGES[message.trim()]) return message.trim();
+  // Longer human phrases are matched by `toUserMessage`'s substring pass —
+  // they are messages, not machine codes, so `errorCode` must not report them.
   return '';
 }
 
