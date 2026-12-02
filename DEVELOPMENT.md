@@ -172,9 +172,14 @@ runs on Supabase (Supabase is PostgreSQL).
      `shadow-*` utility is used anywhere.
 - `npx tsc --noEmit` clean, `npx expo lint` 0 errors / 1 pre-existing
   React-Hook-Form warning, `npx jest` **143/143 across 13 suites**,
-  `npx expo-doctor` 20/20 checks. Home, Tasks, Stats, task detail (with
-  history and rotation) and the New Task form were visually verified on the
-  iOS simulator (Expo Go, SDK 58).
+  `npx expo-doctor` 20/20 checks. Home, Tasks, Stats (both periods), task
+  detail (with history and rotation) and the New Task form were visually
+  verified on the iOS simulator (Expo Go, SDK 58).
+- The previously reported "Last 30 days" Stats crash was the old
+  `trend[].date` / `trend[].day` mismatch; it is fixed and pinned by
+  `src/app/(app)/(tabs)/__tests__/stats.test.tsx`, and the 30-day view was
+  re-checked on the simulator. Zero-completion days now render as empty
+  slots instead of minimum-height coral nubs.
 - Polish found during those visual checks:
   - Task names use the new `entity` type variant — the display scale without
     the all-caps treatment, so user data is not shouted.

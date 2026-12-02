@@ -117,7 +117,7 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
                   <View
                     className="w-full rounded-t-sm bg-coral"
                     style={{
-                      height: `${Math.max(4, Math.round((point.completions / maxTrend) * 100))}%`,
+                      height: `${point.completions === 0 ? 0 : Math.max(4, Math.round((point.completions / maxTrend) * 100))}%`,
                     }}
                   />
                 </View>
