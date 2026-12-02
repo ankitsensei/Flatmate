@@ -81,7 +81,7 @@ export async function registerForPush(userId: string | null): Promise<string | n
         name: 'FlatMate',
         importance: AndroidImportance.DEFAULT,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#10b981',
+        lightColor: '#F7A5A5',
       });
     }
 

@@ -2,15 +2,18 @@ import { Image, Text, View } from 'react-native';
 
 import { cn } from '@/components/ui/cn';
 
-/** Small status pill: completed / pending / overdue / neutral. */
+/**
+ * Micro status tag: rounded-sm, all-caps Plus Jakarta 700, 10% tone wash.
+ * Deliberately squarer than buttons and chips so it reads as metadata.
+ */
 type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'primary';
 
 const TONES: Record<Tone, string> = {
   success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
-  neutral: 'bg-surface-sunken dark:bg-dsurface-sunken text-surface-muted dark:text-dsurface-muted',
-  primary: 'bg-primary-100 dark:bg-primary-950 text-primary-700 dark:text-primary-300',
+  warning: 'bg-accent/10 text-accent',
+  danger: 'bg-error/10 text-error',
+  neutral: 'bg-surface-alt text-on-surface-variant',
+  primary: 'bg-primary/10 text-primary',
 };
 
 export function Badge({
@@ -25,13 +28,13 @@ export function Badge({
   return (
     <View
       className={cn(
-        'flex-row items-center gap-1 self-start rounded-pill px-2.5 py-1',
+        'flex-row items-center gap-1 self-start rounded-sm px-2 py-1',
         TONES[tone],
         className,
       )}
     >
       {typeof children === 'string' ? (
-        <Text className="text-2xs font-semibold uppercase tracking-wide">{children}</Text>
+        <Text className="font-label text-3xs uppercase tracking-[1px]">{children}</Text>
       ) : (
         children
       )}
@@ -40,8 +43,9 @@ export function Badge({
 }
 
 /**
- * Initials avatar. Falls back to a coloured circle when there is no picture,
- * so the UI never shows a broken image.
+ * Square-cropped natural-colour avatar with a hairline border. Falls back to
+ * initials on the raised surface when there is no picture, so the UI never
+ * shows a broken image.
  */
 export function Avatar({
   name,
@@ -58,23 +62,31 @@ export function Avatar({
 
   if (uri) {
     return (
-      <Image
-        source={{ uri }}
+      <View
         style={{ width: size, height: size, borderRadius: size / 2 }}
-        accessibilityLabel={name}
-      />
+        className={cn('overflow-hidden border border-border bg-surface-alt', className)}
+      >
+        <Image
+          source={{ uri }}
+          style={{ width: '100%', height: '100%' }}
+          accessibilityLabel={name}
+        />
+      </View>
     );
   }
 
   return (
     <View
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      className={cn('items-center justify-center bg-primary-100 dark:bg-primary-950', className)}
+      className={cn(
+        'items-center justify-center border border-border bg-surface-alt',
+        className,
+      )}
       accessibilityLabel={name}
     >
       <Text
         style={{ fontSize: size * 0.36 }}
-        className="font-bold text-primary-700 dark:text-primary-300"
+        className="font-label text-primary"
       >
         {initials}
       </Text>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -65,12 +65,12 @@ export function DatePicker({
           onPress={() => shiftMonth(-1)}
           accessibilityLabel="Previous month"
           hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-surface-sunken dark:bg-dsurface-sunken active:opacity-70"
+          className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
         >
-          <ChevronLeft size={18} className="text-neutral-700 dark:text-neutral-200" />
+          <ChevronLeft size={16} color="#FAFAFA" />
         </Pressable>
 
-        <AppText variant="subheading">
+        <AppText variant="heading">
           {MONTHS_LONG[month - 1]} {year}
         </AppText>
 
@@ -78,16 +78,16 @@ export function DatePicker({
           onPress={() => shiftMonth(1)}
           accessibilityLabel="Next month"
           hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-surface-sunken dark:bg-dsurface-sunken active:opacity-70"
+          className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
         >
-          <ChevronRight size={18} className="text-neutral-700 dark:text-neutral-200" />
+          <ChevronRight size={16} color="#FAFAFA" />
         </Pressable>
       </View>
 
       <View className="flex-row">
         {WEEKDAY_SHORT.map((day) => (
           <View key={day} className="flex-1 items-center py-1">
-            <AppText variant="caption" className="text-surface-muted dark:text-dsurface-muted">
+            <AppText variant="label" className="text-on-surface-variant">
               {day.slice(0, 2)}
             </AppText>
           </View>
@@ -109,21 +109,21 @@ export function DatePicker({
               accessibilityState={{ selected, disabled: !!disabled }}
               accessibilityLabel={iso}
               className={cn(
-                'h-11 w-[14.28%] items-center justify-center rounded-full',
+                'h-11 w-[14.28%] items-center justify-center rounded-md',
                 disabled && 'opacity-30',
-                selected && 'bg-primary-600',
-                !selected && isToday && 'border border-primary-500',
+                selected && 'bg-primary',
+                !selected && isToday && 'border border-primary/60',
               )}
             >
               <AppText
-                variant="body"
+                variant="mono"
                 className={cn(
                   'text-sm',
                   selected
-                    ? 'font-bold text-white'
+                    ? 'text-[#1A1A1C]'
                     : isToday
-                      ? 'font-bold text-primary-600 dark:text-primary-400'
-                      : 'text-neutral-800 dark:text-neutral-100',
+                      ? 'text-primary'
+                      : 'text-on-surface',
                 )}
               >
                 {Number(iso.slice(8, 10))}
@@ -140,9 +140,9 @@ export function DatePicker({
         <Pressable
           onPress={() => onChange(today)}
           accessibilityRole="button"
-          className="rounded-lg px-2 py-1 active:opacity-70"
+          className="rounded-full border border-border bg-surface px-3 py-1.5 active:opacity-70"
         >
-          <AppText variant="caption" className="font-semibold text-primary-600 dark:text-primary-400">
+          <AppText variant="label" className="text-primary">
             Today
           </AppText>
         </Pressable>

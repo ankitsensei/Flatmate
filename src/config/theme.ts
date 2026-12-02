@@ -1,49 +1,51 @@
 import { useColorScheme } from 'nativewind';
 
 /**
- * One source of truth for the colours that cannot be expressed as a Tailwind
- * class — navigation chrome (tab bar, screen headers), status bar and any
- * inline `style` values.
+ * Navigation-chrome colours (tab bar, headers, status bar, inline styles).
  *
- * The hex values mirror `tailwind.config.js`:
- *   light → `surface` (warm white)     dark → `dsurface` (deep charcoal)
- * Keep both files in step: a screen styled with `bg-surface` and a header
- * styled with `palette.light.background` must look identical.
+ * The app is intentionally dark-only: the Midnight Categorical Dashboard is
+ * designed on a near-black canvas, and a light variant would not be the same
+ * product. The root layout pins NativeWind's color scheme to `dark`, so the
+ * `dark:` Tailwind classes and this palette always agree.
  *
- * The scheme itself always comes from NativeWind, which is what decides
- * whether `dark:` classes are applied — so the two can never disagree.
+ * Hex values mirror `tailwind.config.js`. Keep both files in step.
  */
 
-const light = {
-  background: '#faf9f7',
-  raised: '#ffffff',
-  sunken: '#f1efec',
-  border: '#e7e3de',
-  text: '#171717',
-  muted: '#8a8378',
-  primary: '#10b981',
-  primaryStrong: '#059669',
-  onPrimary: '#ffffff',
-  statusBarStyle: 'dark' as const,
-};
-
 const dark = {
-  background: '#131414',
-  raised: '#1c1e1e',
-  sunken: '#0d0e0e',
-  border: '#2a2d2d',
-  text: '#f5f5f5',
-  muted: '#9aa09d',
-  primary: '#34d399',
-  primaryStrong: '#10b981',
-  onPrimary: '#052e22',
+  background: '#0F0F11',
+  raised: '#1A1A1C',
+  sunken: '#27272A',
+  border: '#3F3F46',
+  text: '#FAFAFA',
+  muted: '#A1A1AA',
+  primary: '#F7A5A5',
+  primaryStrong: '#F7A5A5',
+  onPrimary: '#1A1A1C',
+  secondary: '#8E99F3',
+  accent: '#FCE570',
+  success: '#4ADE80',
+  error: '#EF4444',
+  violet: '#C084FC',
+  coral: '#FF8577',
   statusBarStyle: 'light' as const,
 };
 
-export const palette = { light, dark };
+/** Both keys point at the same dark palette so existing call sites keep working. */
+export const palette = { light: dark, dark };
 
-/** True when the app is in dark mode. */
+/** Categorical hues, reused anywhere a category appears. */
+export const categorical = {
+  coral: '#F7A5A5',
+  periwinkle: '#8E99F3',
+  butter: '#FCE570',
+  mint: '#4ADE80',
+  violet: '#C084FC',
+  coralRed: '#FF8577',
+} as const;
+
+/** True when the app is in dark mode — always, by design. */
 export function useIsDark(): boolean {
-  const { colorScheme } = useColorScheme();
-  return colorScheme === 'dark';
+  // Keep the NativeWind hook so the value still reacts if the pin changes.
+  useColorScheme();
+  return true;
 }

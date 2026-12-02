@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronRight, Undo2 } from 'lucide-react-native';
+import { Check, ChevronRight, Undo2 } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -15,8 +15,9 @@ import type { TaskWithSchedule } from '@/lib/queries/tasks';
 /**
  * The task row used on the dashboard and the task list.
  *
- * Shows, at a glance: what it is, who it is for, whether it is done, and the
- * one action that matters (complete / undo). Tapping the body opens details.
+ * A flat surface with a categorical tile, the chore name, the people and date
+ * as micro metadata, and one action: complete / undo. Overdue rows switch the
+ * hairline to red; completed rows to mint. Tapping the body opens details.
  */
 export function TaskCard({
   task,
@@ -69,22 +70,21 @@ export function TaskCard({
         accessibilityRole="button"
         accessibilityLabel={`${task.title}, ${done ? 'completed' : overdue ? 'overdue' : 'pending'}`}
         className={cn(
-          'flex-row items-center gap-3 rounded-card border p-3.5 active:opacity-90',
-          'bg-surface-raised dark:bg-dsurface-raised',
+          'flex-row items-center gap-3 rounded-lg border bg-surface p-3.5 active:opacity-80',
           done
-            ? 'border-success/40'
+            ? 'border-success/30'
             : overdue
-              ? 'border-danger/50'
-              : 'border-surface-border/70 dark:border-dsurface-border',
+              ? 'border-error/40'
+              : 'border-border',
         )}
       >
-        <CategoryIcon category={task.category} icon={task.icon} color={task.color} size={19} />
+        <CategoryIcon category={task.category} icon={task.icon} color={task.color} />
 
         <View className="flex-1 gap-1">
           <AppText
             variant="subheading"
             numberOfLines={1}
-            className={cn(done && 'text-surface-muted dark:text-dsurface-muted line-through')}
+            className={cn(done && 'text-on-surface-variant line-through')}
           >
             {task.title}
           </AppText>
@@ -98,14 +98,13 @@ export function TaskCard({
                     name={m.profile.full_name}
                     uri={m.profile.avatar_url}
                     size={20}
-                    className="border border-surface-raised dark:border-dsurface-raised"
                   />
                 ))}
               </View>
             ) : null}
 
             {rotationMember ? (
-              <AppText variant="caption" className="text-surface-muted dark:text-dsurface-muted">
+              <AppText variant="caption" className="text-on-surface-variant">
                 Turn: {rotationMember.profile.full_name}
               </AppText>
             ) : null}
@@ -114,7 +113,7 @@ export function TaskCard({
               <AppText
                 variant="caption"
                 className={cn(
-                  overdue ? 'font-bold text-danger' : 'text-surface-muted dark:text-dsurface-muted',
+                  overdue ? 'font-label text-error' : 'text-on-surface-variant',
                 )}
               >
                 {overdue ? `Overdue · ${formatDayLabel(date, today)}` : formatDayLabel(date, today)}
@@ -122,7 +121,7 @@ export function TaskCard({
             ) : null}
 
             {task.schedule_type === 'on_demand' && !done ? (
-              <AppText variant="caption" className="text-surface-muted dark:text-dsurface-muted">
+              <AppText variant="caption" className="text-on-surface-variant">
                 Anytime
               </AppText>
             ) : null}
@@ -135,9 +134,9 @@ export function TaskCard({
             accessibilityRole="button"
             accessibilityLabel={`Undo completion of ${task.title}`}
             hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full bg-success/10 active:opacity-70"
+            className="h-10 w-10 items-center justify-center rounded-full border border-success/30 bg-success/10 active:opacity-70"
           >
-            <Undo2 size={18} className="text-success" />
+            <Undo2 size={17} color="#4ADE80" />
           </Pressable>
         ) : (
           <Pressable
@@ -149,17 +148,21 @@ export function TaskCard({
             accessibilityLabel={`Mark ${task.title} as done`}
             hitSlop={8}
             className={cn(
-              'h-10 w-10 items-center justify-center rounded-full border-2 active:opacity-70',
+              'h-10 w-10 items-center justify-center rounded-full border active:opacity-70',
               skipped
-                ? 'border-surface-border dark:border-dsurface-border'
-                : 'border-primary-500 bg-primary-50 dark:bg-primary-950',
+                ? 'border-border bg-surface-alt'
+                : 'border-primary/40 bg-primary/10',
             )}
           >
-            <Check size={19} className="text-primary-600 dark:text-primary-400" strokeWidth={2.6} />
+            <Check
+              size={18}
+              color={skipped ? '#A1A1AA' : '#F7A5A5'}
+              strokeWidth={2.6}
+            />
           </Pressable>
         )}
 
-        <ChevronRight size={16} className="text-surface-muted" />
+        <ChevronRight size={15} color="#52525B" />
       </Pressable>
 
       {/* Completion sheet: the only place a completion is ever recorded. */}

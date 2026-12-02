@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ArrowLeftRight, CalendarOff, UserRound } from 'lucide-react-native';
+import { ArrowLeftRight, CalendarOff, UserRound } from '@/components/ui/icons';
 
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -209,7 +209,7 @@ export function CoverSheet({
     body = (
       <View className="gap-4">
         {/* What is on offer */}
-        <View className="flex-row items-center gap-3 rounded-2xl bg-surface-sunken p-3.5 dark:bg-dsurface-sunken">
+        <View className="flex-row items-center gap-3 rounded-lg border border-border bg-surface-alt p-3.5">
           <View className="flex-1">
             <AppText variant="subheading" numberOfLines={1}>
               {title}
@@ -306,8 +306,8 @@ export function CoverSheet({
         )}
 
         {error ? (
-          <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-            <AppText variant="caption" className="text-danger" accessibilityRole="alert">
+          <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+            <AppText variant="caption" className="text-error" accessibilityRole="alert">
               {error}
             </AppText>
           </View>
@@ -371,7 +371,7 @@ function Picker({
 
   return (
     <View className="gap-2">
-      <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+      <AppText variant="label" className="text-on-surface-variant">
         {question}
       </AppText>
       <View className="flex-row flex-wrap gap-2">
@@ -385,10 +385,10 @@ function Picker({
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               className={cn(
-                'flex-row items-center gap-2 rounded-pill border px-3 py-2 active:opacity-90',
+                'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
                 active
-                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                  : 'border-surface-border bg-surface-raised dark:border-dsurface-border dark:bg-dsurface-raised',
+                  ? 'border-primary/50 bg-primary/15'
+                  : 'border-border bg-surface',
               )}
             >
               {member ? (
@@ -400,7 +400,7 @@ function Picker({
               ) : null}
               <AppText
                 variant="caption"
-                className={active ? 'font-bold text-primary-700 dark:text-primary-300' : ''}
+                className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
               >
                 {option.label}
               </AppText>

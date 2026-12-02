@@ -11,11 +11,12 @@ import {
   SkipForward,
   Undo2,
   UserRound,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { CoverSheet } from '@/components/task/CoverSheet';
+import { AURA } from '@/components/ui/aura';
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { AppText, Card, Muted } from '@/components/ui/Card';
@@ -53,6 +54,10 @@ import { CATEGORIES, type Member, type ScheduleType } from '@/types/domain';
  * Top to bottom: what the task is, who did it last (the question the whole
  * app exists for), how often it happens, whose turn it is when it rotates,
  * and the full correction-aware history.
+ *
+ * The "who did it last" card is the one focal element on this screen and the
+ * only surface allowed a coloured aura; everything below it is flat hairline
+ * cards.
  */
 
 type Period = 'all' | '30' | '7';
@@ -293,8 +298,8 @@ export default function TaskDetailScreen() {
       .join(' · ');
 
     const hero = latest ? (
-      <Card className="gap-3 p-4">
-        <AppText variant="label" className="text-primary-600 dark:text-primary-400">
+      <Card style={AURA} className="gap-3 border-primary/30 bg-primary/10 p-4">
+        <AppText variant="label" className="text-primary">
           Who did it last?
         </AppText>
 
@@ -324,7 +329,7 @@ export default function TaskDetailScreen() {
         {latest.notes ? (
           <AppText
             variant="body"
-            className="rounded-xl bg-surface-sunken px-3 py-2 leading-5 dark:bg-dsurface-sunken"
+            className="rounded-md border border-border bg-surface-alt px-3 py-2 leading-5"
           >
             {latest.notes}
           </AppText>
@@ -333,7 +338,7 @@ export default function TaskDetailScreen() {
         <Button
           variant="secondary"
           size="sm"
-          icon={<Undo2 size={15} className="text-neutral-700 dark:text-neutral-200" />}
+          icon={<Undo2 size={15} color="#FAFAFA" />}
           accessibilityLabel="Undo the most recent completion"
           onPress={() => setConfirm('undo')}
         >
@@ -352,23 +357,25 @@ export default function TaskDetailScreen() {
 
     const statsRow = (
       <View className="flex-row gap-2.5">
-        <Card className="flex-1 items-center gap-1 py-3">
-          <AppText variant="title" className="text-xl">
-            {stats.total}
+        <Card className="flex-1 items-center gap-1.5 py-3.5">
+          <AppText variant="numeral">{stats.total}</AppText>
+          <AppText variant="label" className="text-on-surface-variant">
+            Completions
           </AppText>
-          <Muted className="text-2xs">Completions</Muted>
         </Card>
-        <Card className="flex-1 items-center gap-1 py-3">
-          <AppText variant="title" className="text-xl">
-            {stats.last ? formatDateShort(stats.last) : '—'}
+        <Card className="flex-1 items-center gap-1.5 py-3.5">
+          <AppText variant="numeral">{stats.last ? formatDateShort(stats.last) : '—'}</AppText>
+          <AppText variant="label" className="text-on-surface-variant">
+            Last done
           </AppText>
-          <Muted className="text-2xs">Last done</Muted>
         </Card>
-        <Card className="flex-1 items-center gap-1 py-3">
-          <AppText variant="title" className="text-xl">
+        <Card className="flex-1 items-center gap-1.5 py-3.5">
+          <AppText variant="numeral">
             {stats.typical === null ? '—' : stats.typical > 0 ? `${stats.typical}d` : '<1d'}
           </AppText>
-          <Muted className="text-2xs">Typical gap</Muted>
+          <AppText variant="label" className="text-on-surface-variant">
+            Typical gap
+          </AppText>
         </Card>
       </View>
     );
@@ -410,36 +417,26 @@ export default function TaskDetailScreen() {
               <View
                 key={`${memberId}-${index}`}
                 className={cn(
-                  'flex-row items-center gap-2 rounded-xl px-3 py-2',
+                  'flex-row items-center gap-2 rounded-md border px-3 py-2',
                   isCurrent
-                    ? 'bg-primary-100 dark:bg-primary-950'
-                    : 'bg-surface-sunken dark:bg-dsurface-sunken',
+                    ? 'border-primary/30 bg-primary/10'
+                    : 'border-border bg-surface-alt',
                 )}
               >
                 <AppText
-                  variant="caption"
-                  className={cn(
-                    'w-4',
-                    isCurrent
-                      ? 'text-primary-700 dark:text-primary-300'
-                      : 'text-surface-muted dark:text-dsurface-muted',
-                  )}
+                  variant="mono"
+                  className={cn('w-4', isCurrent ? 'text-primary' : 'text-on-surface-variant')}
                 >
                   {index + 1}
                 </AppText>
                 <AppText
                   variant="body"
-                  className={cn(
-                    isCurrent && 'font-semibold text-primary-800 dark:text-primary-200',
-                  )}
+                  className={cn(isCurrent && 'font-label text-primary')}
                 >
                   {memberName(members, memberId)}
                 </AppText>
                 {isCurrent ? (
-                  <AppText
-                    variant="caption"
-                    className="ml-auto text-primary-700 dark:text-primary-300"
-                  >
+                  <AppText variant="label" className="ml-auto text-primary">
                     Now
                   </AppText>
                 ) : null}
@@ -454,10 +451,7 @@ export default function TaskDetailScreen() {
       <View className="gap-2.5">
         <SectionTitle
           action={
-            <AppText
-              variant="caption"
-              className="text-surface-muted dark:text-dsurface-muted"
-            >
+            <AppText variant="mono" className="text-2xs text-on-surface-variant">
               {historyRows.length}
             </AppText>
           }
@@ -518,11 +512,16 @@ export default function TaskDetailScreen() {
             />
           )
         ) : (
-          <View className="gap-2.5">
-            {historyRows.map((completion) => (
-              <HistoryRow key={completion.id} completion={completion} members={members} />
+          <Card className="overflow-hidden p-0">
+            {historyRows.map((completion, index) => (
+              <HistoryRow
+                key={completion.id}
+                completion={completion}
+                members={members}
+                last={index === historyRows.length - 1}
+              />
             ))}
-          </View>
+          </Card>
         )}
       </View>
     );
@@ -537,7 +536,7 @@ export default function TaskDetailScreen() {
               icon={task.icon}
               color={task.color}
               size={26}
-              className="h-14 w-14 rounded-2xl"
+              className="h-14 w-14"
             />
             <View className="flex-1 gap-2">
               <AppText variant="title">{task.title}</AppText>
@@ -550,7 +549,7 @@ export default function TaskDetailScreen() {
           </View>
 
           {task.description ? (
-            <AppText variant="body" className="leading-6 text-neutral-700 dark:text-neutral-300">
+            <AppText variant="body" className="leading-6 text-on-surface-variant">
               {task.description}
             </AppText>
           ) : null}
@@ -560,8 +559,8 @@ export default function TaskDetailScreen() {
 
         {/* Failed action, if any */}
         {actionError ? (
-          <View className="flex-row items-center gap-2 rounded-xl bg-danger/10 px-3.5 py-2.5">
-            <AppText variant="caption" className="flex-1 text-danger" accessibilityRole="alert">
+          <View className="flex-row items-center gap-2 rounded-md border border-error/25 bg-error/10 px-3.5 py-2.5">
+            <AppText variant="caption" className="flex-1 text-error" accessibilityRole="alert">
               {actionError.message}
             </AppText>
             <Pressable
@@ -572,9 +571,9 @@ export default function TaskDetailScreen() {
               }}
               accessibilityRole="button"
               accessibilityLabel="Dismiss the error message"
-              className="rounded-lg bg-danger/15 px-2.5 py-1 active:opacity-70"
+              className="rounded-full border border-error/30 px-2.5 py-1 active:opacity-70"
             >
-              <AppText variant="caption" className="font-bold text-danger">
+              <AppText variant="label" className="text-error">
                 Dismiss
               </AppText>
             </Pressable>
@@ -597,6 +596,7 @@ export default function TaskDetailScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <Screen
+        eyebrow="Chore"
         showBack
         right={
           task && !taskQuery.isPending ? (
@@ -605,9 +605,9 @@ export default function TaskDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="More task actions"
               hitSlop={12}
-              className="h-10 w-10 items-center justify-center rounded-full bg-surface-sunken active:opacity-80 dark:bg-dsurface-sunken"
+              className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
             >
-              <MoreHorizontal size={20} className="text-neutral-700 dark:text-neutral-200" />
+              <MoreHorizontal size={20} color="#FAFAFA" />
             </Pressable>
           ) : null
         }
@@ -622,7 +622,7 @@ export default function TaskDetailScreen() {
         title="Task actions"
       >
         <SheetAction
-          icon={<Pencil size={17} className="text-primary-600 dark:text-primary-400" />}
+          icon={<Pencil size={17} color="#F7A5A5" />}
           label="Edit task"
           hint="Change the title, schedule or description"
           onPress={openEdit}
@@ -630,9 +630,7 @@ export default function TaskDetailScreen() {
 
         {canReassign && task ? (
           <SheetAction
-            icon={
-              <ArrowLeftRight size={17} className="text-primary-600 dark:text-primary-400" />
-            }
+            icon={<ArrowLeftRight size={17} color="#F7A5A5" />}
             label="Reassign an occurrence"
             hint="Cover for a flatmate, or swap people between two chores"
             onPress={() => {
@@ -646,9 +644,9 @@ export default function TaskDetailScreen() {
           <SheetAction
             icon={
               task.state === 'active' ? (
-                <Archive size={17} className="text-warning" />
+                <Archive size={17} color="#FCE570" />
               ) : (
-                <ArchiveRestore size={17} className="text-success" />
+                <ArchiveRestore size={17} color="#4ADE80" />
               )
             }
             label={task.state === 'active' ? 'Archive task' : 'Restore task'}
@@ -667,7 +665,7 @@ export default function TaskDetailScreen() {
         {isAdmin && rotation && task?.schedule_type === 'rotation' ? (
           <>
             <SheetAction
-              icon={<SkipForward size={17} className="text-warning" />}
+              icon={<SkipForward size={17} color="#FCE570" />}
               label="Skip turn"
               hint="Jump past this person to the next in the order"
               onPress={() => {
@@ -676,13 +674,13 @@ export default function TaskDetailScreen() {
               }}
             />
             <SheetAction
-              icon={<ArrowLeftRight size={17} className="text-primary-600 dark:text-primary-400" />}
+              icon={<ArrowLeftRight size={17} color="#F7A5A5" />}
               label="Swap turn"
               hint="Trade the current turn with a flatmate"
               onPress={() => openMemberPicker('swap')}
             />
             <SheetAction
-              icon={<UserRound size={17} className="text-primary-600 dark:text-primary-400" />}
+              icon={<UserRound size={17} color="#F7A5A5" />}
               label="Reassign turn"
               hint="Hand this turn to a flatmate"
               onPress={() => openMemberPicker('reassign')}
@@ -722,7 +720,7 @@ export default function TaskDetailScreen() {
                 onPress={() => pickMember(member.user_id)}
                 accessibilityRole="button"
                 accessibilityLabel={`Select ${member.profile.full_name}`}
-                className="flex-row items-center gap-3 rounded-xl border border-surface-border/70 bg-surface-sunken px-3.5 py-3 active:opacity-90 dark:border-dsurface-border dark:bg-dsurface-sunken"
+                className="flex-row items-center gap-3 rounded-md border border-border bg-surface-alt px-3.5 py-3 active:opacity-75"
               >
                 <Avatar
                   name={member.profile.full_name}
@@ -739,7 +737,7 @@ export default function TaskDetailScreen() {
                   </Muted>
                 </View>
                 {isCurrent ? <Badge tone="primary">Now</Badge> : null}
-                <ChevronRight size={16} className="text-surface-muted dark:text-dsurface-muted" />
+                <ChevronRight size={16} color="#52525B" />
               </Pressable>
             );
           })
@@ -794,16 +792,16 @@ function SheetAction({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="flex-row items-center gap-3 rounded-xl border border-surface-border/70 bg-surface-sunken px-3.5 py-3 active:opacity-90 dark:border-dsurface-border dark:bg-dsurface-sunken"
+      className="flex-row items-center gap-3 rounded-md border border-border bg-surface-alt px-3.5 py-3 active:opacity-75"
     >
-      <View className="h-9 w-9 items-center justify-center rounded-lg bg-surface-raised dark:bg-dsurface-raised">
+      <View className="h-9 w-9 items-center justify-center rounded-md border border-border bg-surface">
         {icon}
       </View>
       <View className="flex-1">
         <AppText variant="subheading">{label}</AppText>
         <Muted className="text-2xs">{hint}</Muted>
       </View>
-      <ChevronRight size={16} className="text-surface-muted dark:text-dsurface-muted" />
+      <ChevronRight size={16} color="#52525B" />
     </Pressable>
   );
 }
@@ -825,19 +823,15 @@ function Chip({
       accessibilityState={{ selected }}
       accessibilityLabel={`Filter history by ${label}`}
       className={cn(
-        'rounded-pill border px-3 py-1.5 active:opacity-90',
+        'rounded-full border px-3 py-1.5 active:opacity-75',
         selected
-          ? 'border-primary-500 bg-primary-100 dark:bg-primary-950'
-          : 'border-surface-border bg-surface-raised dark:border-dsurface-border dark:bg-dsurface-raised',
+          ? 'border-secondary bg-secondary'
+          : 'border-border bg-surface',
       )}
     >
       <AppText
-        variant="caption"
-        className={
-          selected
-            ? 'font-bold text-primary-700 dark:text-primary-300'
-            : 'text-surface-muted dark:text-dsurface-muted'
-        }
+        variant="label"
+        className={selected ? 'text-[#0F0F11]' : 'text-on-surface-variant'}
       >
         {label}
       </AppText>
@@ -849,14 +843,21 @@ function Chip({
 function HistoryRow({
   completion,
   members,
+  last = false,
 }: {
   completion: CompletionWithRelations;
   members: Member[];
+  last?: boolean;
 }) {
   const corrected = !!completion.corrects || !!completion.corrected_at;
 
   return (
-    <View className="gap-1.5 rounded-xl border border-surface-border/70 bg-surface-raised p-3.5 shadow-card dark:border-dsurface-border dark:bg-dsurface-raised">
+    <View
+      className={cn(
+        'gap-1.5 px-4 py-3.5',
+        !last && 'border-b border-border',
+      )}
+    >
       <View className="flex-row items-center justify-between gap-2">
         <AppText variant="subheading">{formatDateShort(completion.completion_date)}</AppText>
         {corrected ? <Badge tone="warning">Corrected</Badge> : null}
@@ -884,7 +885,7 @@ function HistoryRow({
       {completion.notes ? (
         <AppText
           variant="body"
-          className="mt-0.5 rounded-lg bg-surface-sunken px-2.5 py-1.5 leading-5 dark:bg-dsurface-sunken"
+          className="mt-0.5 rounded-md border border-border bg-surface-alt px-2.5 py-1.5 leading-5"
         >
           {completion.notes}
         </AppText>

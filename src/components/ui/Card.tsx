@@ -2,16 +2,17 @@ import { Text, type TextProps, View, type ViewProps } from 'react-native';
 
 import { cn } from '@/components/ui/cn';
 
-/** Rounded card with the app's subtle elevation, light and dark aware. */
+/**
+ * Flat card on the Midnight canvas.
+ *
+ * Separation comes from a single hairline border, never a drop shadow — the
+ * design system reserves coloured auras for the FAB and the one focal tile on
+ * a screen.
+ */
 export function Card({ className, ...rest }: ViewProps & { className?: string }) {
   return (
     <View
-      className={cn(
-        'rounded-card bg-surface-raised dark:bg-dsurface-raised',
-        'border border-surface-border/70 dark:border-dsurface-border',
-        'shadow-card dark:shadow-card-dark',
-        className,
-      )}
+      className={cn('rounded-lg border border-border bg-surface', className)}
       {...rest}
     />
   );
@@ -25,22 +26,43 @@ type TypographyVariant =
   | 'body'
   | 'caption'
   | 'label'
+  | 'numeral'
   | 'mono';
 
+/**
+ * Space Grotesk carries headlines and numerals; Plus Jakarta Sans carries
+ * labels (700, all-caps, wide tracking) and body copy; JetBrains Mono carries
+ * ratios and other tabular numbers.
+ */
 const TYPE: Record<TypographyVariant, string> = {
-  display: 'text-3xl font-extrabold tracking-tight',
-  title: 'text-2xl font-bold tracking-tight',
-  heading: 'text-lg font-bold',
-  subheading: 'text-base font-semibold',
-  body: 'text-[15px] font-normal',
-  caption: 'text-xs font-medium',
-  label: 'text-2xs font-semibold uppercase tracking-wide',
-  mono: 'text-sm font-medium',
+  display: 'font-heading text-display-lg uppercase',
+  title: 'font-heading text-display-md uppercase',
+  heading: 'font-heading text-headline-md',
+  subheading: 'font-label text-base',
+  body: 'font-sans text-[15px]',
+  caption: 'font-sans text-xs',
+  label: 'font-label text-2xs uppercase tracking-[1.2px]',
+  numeral: 'font-heading text-numeral-lg',
+  mono: 'font-mono text-sm',
 };
 
 /**
+ * True when a className already sets a text colour, so the default yields.
+ *
+ * Only real colour utilities count — `text-center`, `text-xs` and friends are
+ * alignment/size, and treating them as colours would leave the text with the
+ * platform default (black) on the dark canvas.
+ */
+const TEXT_COLOR =
+  /(^|\s)(dark:)?text-(on-surface(-variant)?|primary(-[0-9]{2,3})?|secondary(-[0-9]{2,3})?|accent(-[0-9]{2,3})?|success|warning|danger|error|violet|coral|white|black|background|surface(-[a-z]+)?|foreground|neutral-[0-9]{2,3}|\[[^\]]+\])/;
+
+function hasTextColor(className?: string): boolean {
+  return Boolean(className && TEXT_COLOR.test(className));
+}
+
+/**
  * Text with the app's typography scale. Always use this instead of raw
- * <Text> so headings and body copy stay consistent across screens.
+ * <Text> so headings and labels stay consistent across screens.
  */
 export function AppText({
   variant = 'body',
@@ -54,7 +76,7 @@ export function AppText({
       numberOfLines={numberOfLines}
       className={cn(
         TYPE[variant],
-        'text-neutral-900 dark:text-neutral-50',
+        !hasTextColor(className) && 'text-on-surface',
         // Colours can be overridden by passing className.
         className,
       )}
@@ -69,7 +91,11 @@ export function AppText({
 export function Muted({ className, ...rest }: TextProps & { className?: string }) {
   return (
     <Text
-      className={cn('text-sm text-surface-muted dark:text-dsurface-muted', className)}
+      className={cn(
+        'font-sans text-sm',
+        !hasTextColor(className) && 'text-on-surface-variant',
+        className,
+      )}
       {...rest}
     />
   );

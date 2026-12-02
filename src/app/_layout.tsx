@@ -3,24 +3,33 @@
 // the web build ships unstyled.
 import '../global.css';
 
+import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
+import {
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, ThemeProvider, Slot } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { DarkTheme, ThemeProvider, Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { colorScheme } from 'nativewind';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { initMonitoring } from '@/lib/monitoring';
-import { palette, useIsDark } from '@/config/theme';
+import { palette } from '@/config/theme';
 
 /**
  * Root layout: sets up every provider the app needs, once.
  *
- * The theme comes from `useIsDark()` (NativeWind's color scheme) and the
- * shared `palette`, so navigation chrome, status bar and `dark:` Tailwind
- * classes always agree.
+ * The Midnight Categorical Dashboard is a dark system by definition, so the
+ * color scheme is pinned before the first render. That keeps NativeWind's
+ * `dark:` classes, the navigation theme, the status bar and the inline
+ * palette values in agreement on every device.
  *
  * Order matters —
  *   GestureHandler → SafeArea → QueryClient → Auth → (screens)
@@ -30,6 +39,9 @@ import { palette, useIsDark } from '@/config/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 initMonitoring();
+
+// Pin the scheme before the first frame to avoid a light flash.
+colorScheme.set('dark');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,55 +61,44 @@ const queryClient = new QueryClient({
   },
 });
 
-/**
- * Navigation themes are derived from `palette`, so navigation chrome,
- * status bar and screen styles always use the same hex values.
- */
-const navThemes = {
-  light: {
-    ...DefaultTheme,
-    colors: {
-      ...DefaultTheme.colors,
-      primary: palette.light.primary,
-      background: palette.light.background,
-      card: palette.light.raised,
-      border: palette.light.border,
-      text: palette.light.text,
-      muted: palette.light.muted,
-    },
-  },
-  dark: {
-    ...DarkTheme,
-    colors: {
-      ...DarkTheme.colors,
-      primary: palette.dark.primary,
-      background: palette.dark.background,
-      card: palette.dark.raised,
-      border: palette.dark.border,
-      text: palette.dark.text,
-      muted: palette.dark.muted,
-    },
+/** Navigation chrome uses the same near-black palette as the screens. */
+const navTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: palette.dark.primary,
+    background: palette.dark.background,
+    card: palette.dark.raised,
+    border: palette.dark.border,
+    text: palette.dark.text,
+    muted: palette.dark.muted,
   },
 };
 
 export default function RootLayout() {
-  const isDark = useIsDark();
-  const ready = useRef(false);
+  const [fontsLoaded, fontError] = useFonts({
+    SpaceGrotesk_700Bold,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_700Bold,
+    JetBrainsMono_500Medium,
+  });
+  const ready = fontsLoaded || !!fontError;
 
   useEffect(() => {
-    if (!ready.current) {
-      ready.current = true;
-      SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, []);
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  // Keep the native splash up until the type is ready — a flash of the
+  // system font would undercut the whole design.
+  if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.dark.background }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider value={isDark ? navThemes.dark : navThemes.light}>
+          <ThemeProvider value={navTheme}>
             <AuthProvider>
-              <StatusBar style={isDark ? 'light' : 'dark'} />
+              <StatusBar style="light" />
               <Slot />
             </AuthProvider>
           </ThemeProvider>

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react-native';
+import { X } from '@/components/ui/icons';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,7 +7,9 @@ import { cn } from '@/components/ui/cn';
 
 /**
  * Bottom sheet built on the platform Modal — no extra dependency.
- * Used for pickers (member select, date filters, rotation actions).
+ *
+ * Flat surface, hairline top border and a small grabber. Used for pickers
+ * (member select, date filters, rotation actions).
  */
 export function Sheet({
   visible,
@@ -30,12 +32,15 @@ export function Sheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1 justify-end bg-black/45">
+      <View className="flex-1 justify-end bg-black/60">
         <Pressable className="flex-1" onPress={onClose} accessibilityLabel="Close" />
-        <View className="max-h-[85%] rounded-t-3xl bg-surface-raised dark:bg-dsurface-raised pb-6">
+        <View className="max-h-[85%] rounded-t-xl border-t border-border bg-surface pb-6">
           <SafeAreaView edges={['bottom']}>
-            <View className="flex-row items-center justify-between px-5 pb-3 pt-4">
-              <AppText variant="heading" className="flex-1" numberOfLines={1}>
+            <View className="items-center pt-3">
+              <View className="h-1 w-10 rounded-full bg-border" />
+            </View>
+            <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+              <AppText variant="heading" className="flex-1 uppercase" numberOfLines={1}>
                 {title}
               </AppText>
               <Pressable
@@ -43,9 +48,9 @@ export function Sheet({
                 accessibilityRole="button"
                 accessibilityLabel="Close"
                 hitSlop={12}
-                className="h-9 w-9 items-center justify-center rounded-full bg-surface-sunken dark:bg-dsurface-sunken active:opacity-80"
+                className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-alt active:opacity-70"
               >
-                <X size={18} className="text-neutral-700 dark:text-neutral-200" />
+                <X size={16} color="#FAFAFA" />
               </Pressable>
             </View>
             <ScrollView
@@ -89,15 +94,12 @@ export function Confirm({
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View className="flex-1 items-center justify-center bg-black/45 px-8">
-        <View
-          className={cn(
-            'w-full gap-3 rounded-3xl bg-surface-raised dark:bg-dsurface-raised p-6',
-            'border border-surface-border/70 dark:border-dsurface-border',
-          )}
-        >
-          <AppText variant="heading">{title}</AppText>
-          <AppText variant="body" className="text-surface-muted dark:text-dsurface-muted leading-6">
+      <View className="flex-1 items-center justify-center bg-black/60 px-8">
+        <View className="w-full gap-3 rounded-xl border border-border bg-surface p-6">
+          <AppText variant="heading" className="uppercase">
+            {title}
+          </AppText>
+          <AppText variant="body" className="leading-6 text-on-surface-variant">
             {message}
           </AppText>
 
@@ -105,9 +107,9 @@ export function Confirm({
             <Pressable
               onPress={onCancel}
               accessibilityRole="button"
-              className="flex-1 items-center justify-center rounded-xl bg-surface-sunken dark:bg-dsurface-sunken py-3 active:opacity-80"
+              className="flex-1 items-center justify-center rounded-full border border-border bg-surface-alt py-3 active:opacity-70"
             >
-              <AppText variant="subheading" className="text-neutral-700 dark:text-neutral-200">
+              <AppText variant="label" className="text-on-surface">
                 {cancelLabel}
               </AppText>
             </Pressable>
@@ -116,12 +118,15 @@ export function Confirm({
               disabled={loading}
               accessibilityRole="button"
               className={cn(
-                'flex-1 items-center justify-center rounded-xl py-3 active:opacity-85',
+                'flex-1 items-center justify-center rounded-full py-3 active:opacity-80',
                 loading && 'opacity-60',
-                destructive ? 'bg-danger' : 'bg-primary-600',
+                destructive ? 'bg-error' : 'bg-primary',
               )}
             >
-              <AppText variant="subheading" className="text-white">
+              <AppText
+                variant="label"
+                className={destructive ? 'text-white' : 'text-[#1A1A1C]'}
+              >
                 {confirmLabel}
               </AppText>
             </Pressable>

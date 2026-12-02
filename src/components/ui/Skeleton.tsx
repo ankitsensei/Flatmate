@@ -41,21 +41,17 @@ export function Skeleton({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[{ opacity, borderRadius: radius, height }, width ? { width } : null]}
-      className={cn(
-        'bg-surface-sunken dark:bg-dsurface-sunken',
-        !width && 'w-full',
-        className,
-      )}
+      className={cn('bg-surface-alt', !width && 'w-full', className)}
     />
   );
 }
 
-/** Skeleton shaped like a task card. */
+/** Skeleton shaped like a task row. */
 function CardSkeleton() {
   return (
-    <View className="rounded-card border border-surface-border/70 dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised p-4 gap-3">
+    <View className="gap-3 rounded-lg border border-border bg-surface p-4">
       <View className="flex-row items-center gap-3">
-        <Skeleton width={40} height={40} radius={12} />
+        <Skeleton width={48} height={48} radius={12} />
         <View className="flex-1 gap-2">
           <Skeleton width="70%" height={14} />
           <Skeleton width="40%" height={12} />

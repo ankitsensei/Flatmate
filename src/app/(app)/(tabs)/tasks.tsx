@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Archive, ClipboardList, Clock, Plus, Search, TriangleAlert } from 'lucide-react-native';
+import { Archive, ClipboardList, Clock, Plus, Search, TriangleAlert } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { TaskCard } from '@/components/task/TaskCard';
 import { Button } from '@/components/ui/Button';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { CATEGORY_TINTS } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
@@ -249,10 +249,9 @@ export default function TasksScreen() {
           <View key={category.id} className="gap-2.5">
             <SectionTitle
               action={
-                <CategoryIcon
-                  category={category.id}
-                  size={15}
-                  className="h-7 w-7 rounded-lg"
+                <View
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: CATEGORY_TINTS[category.id] }}
                 />
               }
             >
@@ -264,11 +263,7 @@ export default function TasksScreen() {
 
         {anytimeTasks.length > 0 ? (
           <View className="gap-2.5">
-            <SectionTitle
-              action={
-                <Clock size={15} className="text-surface-muted dark:text-dsurface-muted" />
-              }
-            >
+            <SectionTitle action={<Clock size={14} color="#FCE570" />}>
               {`Anytime · ${anytimeTasks.length}`}
             </SectionTitle>
             <View className="gap-2.5">{anytimeTasks.map(renderTask)}</View>
@@ -284,33 +279,31 @@ export default function TasksScreen() {
 
   return (
     <Screen
+      eyebrow="Chore directory"
       title="Tasks"
       subtitle={subtitle}
       right={
-        <Button
-          size="sm"
-          icon={<Plus size={16} color="#fff" />}
-          accessibilityLabel="Create a new task"
+        <Pressable
           onPress={() => router.push('/(app)/task/new')}
-        />
+          accessibilityRole="button"
+          accessibilityLabel="Create a new task"
+          hitSlop={8}
+          className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
+        >
+          <Plus size={18} color="#1A1A1C" />
+        </Pressable>
       }
     >
-      <View className="gap-2.5">
+      <View className="gap-3">
         <Segmented
           options={SCHEDULE_OPTIONS}
           value={scheduleFilter}
           onChange={setScheduleFilter}
           size="sm"
+          scrollable
         />
 
         <View className="flex-row items-center gap-2.5">
-          <Segmented
-            options={STATE_OPTIONS}
-            value={stateFilter}
-            onChange={setStateFilter}
-            size="sm"
-            className="w-32"
-          />
           <Input
             containerClassName="flex-1"
             placeholder="Search by title"
@@ -319,20 +312,29 @@ export default function TasksScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
-            icon={<Search size={16} className="text-surface-muted dark:text-dsurface-muted" />}
+            icon={<Search size={16} color="#A1A1AA" />}
             accessibilityLabel="Search tasks by title"
           />
-          {hasFilters ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              accessibilityLabel="Clear all filters"
-              onPress={clearFilters}
-            >
-              Reset
-            </Button>
-          ) : null}
+          <Segmented
+            options={STATE_OPTIONS}
+            value={stateFilter}
+            onChange={setStateFilter}
+            size="sm"
+            className="w-36"
+          />
         </View>
+
+        {hasFilters ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            accessibilityLabel="Clear all filters"
+            onPress={clearFilters}
+            className="self-start"
+          >
+            Reset filters
+          </Button>
+        ) : null}
       </View>
 
       {content}

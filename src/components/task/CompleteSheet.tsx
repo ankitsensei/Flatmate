@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Check, User, Users } from 'lucide-react-native';
+import { Check, User, Users } from '@/components/ui/icons';
 
 import { AppText, Muted } from '@/components/ui/Card';
 import { Avatar, Badge } from '@/components/ui/Badge';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Input } from '@/components/ui/Input';
 import { Sheet } from '@/components/ui/Sheet';
+import { cn } from '@/components/ui/cn';
 import { useCompleteTask } from '@/lib/queries/tasks';
 import { useOfflineQueue, newIdempotencyKey, enqueueCompletion } from '@/lib/offline/queue';
 import { isOfflineError, toUserMessage } from '@/lib/supabase/errors';
@@ -138,8 +139,8 @@ export function CompleteSheet({
       footer={
         queued ? (
           <View className="gap-2">
-            <View className="flex-row items-center justify-center gap-2 rounded-xl bg-warning/10 px-3 py-2.5">
-              <AppText variant="caption" className="text-warning">
+            <View className="flex-row items-center justify-center gap-2 rounded-md border border-accent/25 bg-accent/10 px-3 py-2.5">
+              <AppText variant="caption" className="text-accent">
                 Waiting for connection — not synced yet
               </AppText>
             </View>
@@ -160,8 +161,8 @@ export function CompleteSheet({
         )
       }
     >
-      <View className="flex-row items-center gap-3 rounded-2xl bg-surface-sunken dark:bg-dsurface-sunken p-3.5">
-        <CategoryIcon category={category} icon={icon} color={color} size={18} />
+      <View className="flex-row items-center gap-3 rounded-lg border border-border bg-surface-alt p-3.5">
+        <CategoryIcon category={category} icon={icon} color={color} />
         <View className="flex-1">
           <AppText variant="subheading" numberOfLines={1}>
             {title}
@@ -175,8 +176,8 @@ export function CompleteSheet({
 
       {assignedNames.length > 0 ? (
         <View className="flex-row flex-wrap items-center gap-1.5">
-          <AppText variant="caption" className="text-surface-muted dark:text-dsurface-muted">
-            Assigned to:
+          <AppText variant="label" className="text-on-surface-variant">
+            Assigned to
           </AppText>
           {assignedNames.map((name) => (
             <Badge key={name} tone="neutral">
@@ -189,8 +190,8 @@ export function CompleteSheet({
       {/* Who actually did it */}
       <View className="gap-2">
         <View className="flex-row items-center gap-1.5">
-          <User size={14} className="text-surface-muted" />
-          <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+          <User size={13} color="#A1A1AA" />
+          <AppText variant="label" className="text-on-surface-variant">
             Who did it?
           </AppText>
         </View>
@@ -203,16 +204,17 @@ export function CompleteSheet({
                 onPress={() => setPerformedBy(member.user_id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
-                className={`flex-row items-center gap-2 rounded-pill border px-3 py-2 ${
+                className={cn(
+                  'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
                   active
-                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                    : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised'
-                }`}
+                    ? 'border-primary/50 bg-primary/15'
+                    : 'border-border bg-surface',
+                )}
               >
                 <Avatar name={member.profile.full_name} uri={member.profile.avatar_url} size={22} />
                 <AppText
                   variant="caption"
-                  className={active ? 'font-bold text-primary-700 dark:text-primary-300' : ''}
+                  className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
                 >
                   {member.profile.full_name}
                 </AppText>
@@ -225,8 +227,8 @@ export function CompleteSheet({
       {/* Who helped */}
       <View className="gap-2">
         <View className="flex-row items-center gap-1.5">
-          <Users size={14} className="text-surface-muted" />
-          <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+          <Users size={13} color="#A1A1AA" />
+          <AppText variant="label" className="text-on-surface-variant">
             Who helped? (optional)
           </AppText>
         </View>
@@ -241,14 +243,18 @@ export function CompleteSheet({
                   onPress={() => toggleHelper(member.user_id)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: active }}
-                  className={`flex-row items-center gap-2 rounded-pill border px-3 py-2 ${
+                  className={cn(
+                    'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
                     active
-                      ? 'border-success bg-success/10'
-                      : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised'
-                  }`}
+                      ? 'border-success/50 bg-success/10'
+                      : 'border-border bg-surface',
+                  )}
                 >
-                  {active ? <Check size={13} className="text-success" /> : null}
-                  <AppText variant="caption" className={active ? 'font-semibold text-success' : ''}>
+                  {active ? <Check size={13} color="#4ADE80" /> : null}
+                  <AppText
+                    variant="caption"
+                    className={active ? 'font-label text-success' : 'text-on-surface-variant'}
+                  >
                     {member.profile.full_name}
                   </AppText>
                 </Pressable>
@@ -271,8 +277,8 @@ export function CompleteSheet({
       />
 
       {error ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <AppText variant="caption" className="text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="caption" className="text-error" accessibilityRole="alert">
             {error}
           </AppText>
         </View>

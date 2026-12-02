@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Lock } from 'lucide-react-native';
+import { Lock } from '@/components/ui/icons';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthShell } from '@/components/auth/AuthShell';
+import { AppText } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { supabase } from '@/lib/supabase/client';
@@ -63,7 +64,7 @@ export default function ResetPasswordScreen() {
         placeholder="At least 8 characters"
         secureTextEntry
         autoComplete="new-password"
-        icon={<Lock size={18} className="text-surface-muted" />}
+        icon={<Lock size={18} color="#A1A1AA" />}
       />
 
       <Input
@@ -72,14 +73,14 @@ export default function ResetPasswordScreen() {
         onChangeText={setConfirm}
         placeholder="Type it again"
         secureTextEntry
-        icon={<Lock size={18} className="text-surface-muted" />}
+        icon={<Lock size={18} color="#A1A1AA" />}
       />
 
       {formError ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <Text className="text-sm font-medium text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="body" className="text-error" accessibilityRole="alert">
             {formError}
-          </Text>
+          </AppText>
         </View>
       ) : null}
 

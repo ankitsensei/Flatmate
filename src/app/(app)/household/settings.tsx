@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronRight, LogOut, Users, UserPlus } from 'lucide-react-native';
+import { Check, ChevronRight, LogOut, Users, UserPlus } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -70,18 +70,18 @@ export default function SettingsScreen() {
   if (!active) return <ListSkeleton count={3} />;
 
   return (
-    <Screen title="Flat settings" subtitle={active.name} showBack>
+    <Screen eyebrow="Household" title="Flat settings" subtitle={active.name} showBack>
       {error ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-2.5">
-          <AppText variant="caption" className="text-danger">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-2.5">
+          <AppText variant="caption" className="text-error">
             {error}
           </AppText>
         </View>
       ) : null}
 
       {!isAdmin ? (
-        <View className="rounded-xl bg-warning/10 px-3.5 py-2.5">
-          <AppText variant="caption" className="text-warning">
+        <View className="rounded-md border border-accent/25 bg-accent/10 px-3.5 py-2.5">
+          <AppText variant="caption" className="text-accent">
             Only admins can edit the flat details. You can still leave below.
           </AppText>
         </View>
@@ -108,17 +108,18 @@ export default function SettingsScreen() {
 
       {/* Manage */}
       <SectionTitle>Manage</SectionTitle>
-      <Card className="gap-0.5 p-1.5">
+      <Card className="overflow-hidden p-0">
         <NavRow
-          icon={<Users size={17} className="text-neutral-600 dark:text-neutral-300" />}
+          icon={<Users size={17} color="#A1A1AA" />}
           label="Members"
           value={membersQuery.data ? `${membersQuery.data.length}` : undefined}
           onPress={() => router.push('/(app)/household/members')}
         />
         <NavRow
-          icon={<UserPlus size={17} className="text-neutral-600 dark:text-neutral-300" />}
+          icon={<UserPlus size={17} color="#A1A1AA" />}
           label="Invitations"
           onPress={() => router.push('/(app)/household/invite')}
+          last
         />
       </Card>
 
@@ -126,7 +127,7 @@ export default function SettingsScreen() {
       <SectionTitle>Leaving</SectionTitle>
       <Card className="gap-3 p-4">
         <View className="flex-row gap-3">
-          <LogOut size={18} className="mt-0.5 text-danger" />
+          <LogOut size={18} color="#EF4444" />
           <View className="flex-1 gap-1">
             <AppText variant="subheading">Leave this flat</AppText>
             <Muted className="text-2xs leading-5">
@@ -157,12 +158,12 @@ export default function SettingsScreen() {
                   void saveTimezone(zone);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 rounded-xl px-3 py-3 active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+                className="flex-row items-center gap-2 rounded-md border border-border bg-surface-alt px-3 py-3 active:opacity-75"
               >
-                <AppText variant="body" className={`flex-1 ${selected ? 'font-semibold' : ''}`}>
+                <AppText variant="body" className={`flex-1 ${selected ? 'font-label text-primary' : ''}`}>
                   {zone}
                 </AppText>
-                {selected ? <Check size={16} className="text-primary-600" /> : null}
+                {selected ? <Check size={16} color="#F7A5A5" /> : null}
               </Pressable>
             );
           })}
@@ -233,7 +234,7 @@ function SettingsForm({
       />
 
       <View>
-        <AppText className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+        <AppText variant="label" className="text-on-surface-variant">
           Timezone
         </AppText>
         <Pressable
@@ -241,12 +242,12 @@ function SettingsForm({
           onPress={onPickTimezone}
           accessibilityRole="button"
           accessibilityLabel={`Timezone: ${initialTimezone}`}
-          className="mt-1.5 h-12 flex-row items-center gap-2 rounded-xl border border-surface-border bg-surface-raised px-3.5 dark:border-dsurface-border dark:bg-dsurface-raised"
+          className="mt-1.5 min-h-14 flex-row items-center gap-2 rounded-lg border border-border bg-surface px-4 active:opacity-75"
         >
           <AppText variant="body" className="flex-1">
             {initialTimezone}
           </AppText>
-          {editable ? <ChevronRight size={16} className="text-surface-muted" /> : null}
+          {editable ? <ChevronRight size={16} color="#52525B" /> : null}
         </Pressable>
         <Muted className="mt-1 text-2xs">
           Decides what &quot;today&quot; means for schedules and reminders.
@@ -264,7 +265,7 @@ function SettingsForm({
         </Button>
       ) : savedFlash ? (
         <View className="flex-row items-center gap-1.5">
-          <Check size={14} className="text-success" />
+          <Check size={14} color="#4ADE80" />
           <Muted className="text-2xs">Saved</Muted>
         </View>
       ) : null}
@@ -277,24 +278,30 @@ function NavRow({
   label,
   value,
   onPress,
+  last = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value?: string;
   onPress: () => void;
+  last?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-xl px-3 py-3 active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+      className={
+        last
+          ? 'flex-row items-center gap-3 px-4 py-3.5 active:opacity-70'
+          : 'flex-row items-center gap-3 border-b border-border px-4 py-3.5 active:opacity-70'
+      }
     >
       {icon}
-      <AppText variant="body" className="flex-1 font-semibold">
+      <AppText variant="subheading" className="flex-1">
         {label}
       </AppText>
       {value ? <Muted className="text-2xs">{value}</Muted> : null}
-      <ChevronRight size={16} className="text-surface-muted dark:text-dsurface-muted" />
+      <ChevronRight size={16} color="#52525B" />
     </Pressable>
   );
 }

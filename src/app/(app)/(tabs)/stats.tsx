@@ -1,20 +1,17 @@
-import { BarChart3, CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react-native';
+import { BarChart3, CheckCircle2, CircleDashed, TriangleAlert } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MetricTile } from '@/components/ui/MetricTile';
 import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useStats } from '@/lib/queries/tasks';
-import {
-  addDays,
-  formatDayLabel,
-  todayIn,
-} from '@/lib/scheduling';
+import { addDays, formatDayLabel, todayIn } from '@/lib/scheduling';
 import type { HouseholdStats, IsoDate } from '@/types/domain';
 
 type Period = '7' | '30';
@@ -25,6 +22,8 @@ type Period = '7' | '30';
  * Answers the two questions flatmates actually argue about: who is doing
  * their share, and which chores keep coming back. All numbers come from the
  * `household_stats` database function so client and server never disagree.
+ *
+ * Colour carries meaning: coral for chore volume, periwinkle for people.
  */
 export default function StatsScreen() {
   const { active, activeId } = useActiveHousehold();
@@ -41,6 +40,7 @@ export default function StatsScreen() {
 
   return (
     <Screen
+      eyebrow="Fairness"
       title="Stats"
       subtitle={active?.name ? `${active.name} · ${formatDayLabel(from, today)} – today` : undefined}
     >
@@ -57,7 +57,7 @@ export default function StatsScreen() {
         <ListSkeleton count={4} />
       ) : statsQuery.isError ? (
         <Card className="gap-3 p-4">
-          <AppText variant="body" className="text-danger">
+          <AppText variant="body" className="text-error">
             {(statsQuery.error as Error)?.message ?? 'Could not load the numbers.'}
           </AppText>
           <Button variant="secondary" size="sm" onPress={() => void statsQuery.refetch()}>
@@ -86,23 +86,23 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
     <>
       {/* Headline numbers */}
       <View className="flex-row gap-2.5">
-        <Tile
-          icon={<CheckCircle2 size={16} color="#16a34a" />}
+        <MetricTile
+          icon={<CheckCircle2 size={16} color="#4ADE80" />}
           value={stats.totals.completions}
           label="Done"
-          tone="success"
+          tint="#4ADE80"
         />
-        <Tile
-          icon={<CircleDashed size={16} color="#d97706" />}
+        <MetricTile
+          icon={<CircleDashed size={16} color="#FCE570" />}
           value={stats.totals.due_today}
           label="Pending"
-          tone="warning"
+          tint="#FCE570"
         />
-        <Tile
-          icon={<TriangleAlert size={16} color="#dc2626" />}
+        <MetricTile
+          icon={<TriangleAlert size={16} color="#EF4444" />}
           value={stats.totals.overdue}
           label="Overdue"
-          tone="danger"
+          tint="#EF4444"
         />
       </View>
 
@@ -111,11 +111,11 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
         <>
           <SectionTitle>Day by day</SectionTitle>
           <Card className="p-4">
-            <View className="h-24 flex-row items-end gap-1">
+            <View className="h-24 flex-row items-end gap-1 border-b border-border pb-1">
               {stats.trend.map((point) => (
-                <View key={point.day} className="flex-1 items-center gap-1">
+                <View key={point.day} className="flex-1 items-center">
                   <View
-                    className="w-full rounded-t-sm bg-primary-500/85"
+                    className="w-full rounded-t-sm bg-coral"
                     style={{
                       height: `${Math.max(4, Math.round((point.completions / maxTrend) * 100))}%`,
                     }}
@@ -136,21 +136,21 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
       {/* Fairness leaderboard */}
       {stats.by_member.length > 0 ? (
         <>
-          <SectionTitle>Who’s pulling their weight?</SectionTitle>
+          <SectionTitle>Who&apos;s pulling their weight?</SectionTitle>
           <Card className="gap-4 p-4">
             {stats.by_member.map((member) => (
               <View key={member.user_id} className="gap-1.5">
                 <View className="flex-row items-baseline justify-between gap-2">
-                  <AppText variant="body" className="flex-1 font-semibold" numberOfLines={1}>
+                  <AppText variant="subheading" className="flex-1" numberOfLines={1}>
                     {member.name || 'Someone'}
                   </AppText>
-                  <Muted className="text-2xs">
+                  <AppText variant="mono" className="text-2xs text-on-surface-variant">
                     {member.led} done · {member.share_pct}%
-                  </Muted>
+                  </AppText>
                 </View>
-                <View className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunken dark:bg-dsurface-sunken">
+                <View className="h-1.5 w-full overflow-hidden rounded-full bg-surface-alt">
                   <View
-                    className="h-full rounded-full bg-primary-500"
+                    className="h-full rounded-full bg-secondary"
                     style={{ width: `${Math.max(2, Math.round((member.led / maxMember) * 100))}%` }}
                   />
                 </View>
@@ -171,11 +171,13 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
                   <AppText variant="body" className="flex-1" numberOfLines={1}>
                     {task.title}
                   </AppText>
-                  <Muted className="text-2xs">{task.completions}×</Muted>
+                  <AppText variant="mono" className="text-2xs text-on-surface-variant">
+                    {task.completions}×
+                  </AppText>
                 </View>
-                <View className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken dark:bg-dsurface-sunken">
+                <View className="h-1.5 w-full overflow-hidden rounded-full bg-surface-alt">
                   <View
-                    className="h-full rounded-full bg-primary-400"
+                    className="h-full rounded-full bg-coral"
                     style={{
                       width: `${Math.max(2, Math.round((task.completions / maxTask) * 100))}%`,
                     }}
@@ -187,33 +189,6 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
         </>
       ) : null}
     </>
-  );
-}
-
-function Tile({
-  icon,
-  value,
-  label,
-  tone,
-}: {
-  icon: React.ReactNode;
-  value: number;
-  label: string;
-  tone: 'success' | 'warning' | 'danger';
-}) {
-  const bg =
-    tone === 'success' ? 'bg-success/10' : tone === 'warning' ? 'bg-warning/10' : 'bg-danger/10';
-
-  return (
-    <Card className={['flex-1 items-center gap-1 py-3', bg].join(' ')}>
-      <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-raised dark:bg-dsurface-raised">
-        {icon}
-      </View>
-      <AppText variant="title" className="text-xl">
-        {value}
-      </AppText>
-      <Muted className="text-2xs">{label}</Muted>
-    </Card>
   );
 }
 

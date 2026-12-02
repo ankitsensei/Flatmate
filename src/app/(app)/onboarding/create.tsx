@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Globe } from 'lucide-react-native';
+import { Globe } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
@@ -87,7 +87,7 @@ export default function CreateHouseholdScreen() {
           editable={false}
           selectTextOnFocus={false}
           accessibilityLabel="Timezone, set from your device"
-          icon={<Globe size={18} className="text-surface-muted dark:text-dsurface-muted" />}
+          icon={<Globe size={18} color="#A1A1AA" />}
         />
         <Muted className="text-xs">
           Used so “today” matches your flat, not the server.
@@ -97,7 +97,7 @@ export default function CreateHouseholdScreen() {
       {formError ? (
         <AppText
           variant="body"
-          className="rounded-xl bg-danger/10 px-3.5 py-3 text-sm font-medium text-danger"
+          className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3 text-sm text-error"
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >

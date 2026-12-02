@@ -6,19 +6,20 @@ import {
   CheckCircle2,
   CircleDashed,
   CloudOff,
-  Plus,
   RefreshCw,
   Settings,
   TriangleAlert,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { AURA } from '@/components/ui/aura';
 import { Avatar } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MetricTile } from '@/components/ui/MetricTile';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { TaskCard } from '@/components/task/TaskCard';
@@ -43,9 +44,10 @@ import type { Member } from '@/types/domain';
  * Dashboard — the screen people open every day.
  *
  * It answers, in order:
- *   1. what is due today (and what is already done)
- *   2. whose turn it is on rotating chores
- *   3. what the flat has been doing recently
+ *   1. how much of today is done (the coral focal bar)
+ *   2. what is due today (and what is already done)
+ *   3. whose turn it is on rotating chores
+ *   4. what the flat has been doing recently
  * Everything else is one tap away.
  */
 export default function DashboardScreen() {
@@ -78,6 +80,8 @@ export default function DashboardScreen() {
   const pending = assignments.filter((a) => a.status === 'pending' || a.status === 'skipped');
   const done = assignments.filter((a) => a.status === 'completed');
   const overdueCount = pending.filter((a) => a.assigned_date < today).length;
+  const progress =
+    assignments.length > 0 ? Math.round((done.length / assignments.length) * 100) : 0;
 
   const rotations = (rotationsQuery.data ?? []).filter((r) => r.task.state === 'active');
   const recent = recentQuery.data ?? [];
@@ -117,17 +121,18 @@ export default function DashboardScreen() {
 
   return (
     <Screen
+      eyebrow={formatLongDate(today)}
       title={greeting(profile?.full_name ?? user?.email ?? '')}
-      subtitle={`${active?.name ?? 'Your flat'} · ${formatLongDate(today)}`}
+      subtitle={active?.name ?? 'Your flat'}
       right={
-        <View className="flex-row items-center gap-1">
+        <View className="flex-row items-center gap-2">
           <Pressable
             onPress={() => router.push('/(app)/household/settings')}
             accessibilityLabel="Flat settings"
             hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
           >
-            <Settings size={19} className="text-neutral-700 dark:text-neutral-200" />
+            <Settings size={18} color="#FAFAFA" />
           </Pressable>
           <Pressable
             onPress={() => router.push('/(app)/(tabs)/profile')}
@@ -142,26 +147,16 @@ export default function DashboardScreen() {
           </Pressable>
         </View>
       }
-      footer={
-        <Button
-          size="lg"
-          fullWidth
-          icon={<Plus size={20} color="#fff" />}
-          onPress={() => router.push('/(app)/task/new')}
-        >
-          New task
-        </Button>
-      }
     >
       {/* Sync status — never claim something synced when it has not. */}
       {!isOnline || pendingCount > 0 ? (
-        <View className="flex-row items-center gap-2 rounded-xl bg-warning/10 px-3.5 py-2.5">
+        <View className="flex-row items-center gap-2 rounded-md border border-accent/25 bg-accent/10 px-3.5 py-2.5">
           {isOnline ? (
-            <RefreshCw size={15} className="text-warning" />
+            <RefreshCw size={14} color="#FCE570" />
           ) : (
-            <CloudOff size={15} className="text-warning" />
+            <CloudOff size={14} color="#FCE570" />
           )}
-          <AppText variant="caption" className="flex-1 text-warning">
+          <AppText variant="caption" className="flex-1 text-accent">
             {isOnline
               ? `${pendingCount} change${pendingCount === 1 ? '' : 's'} waiting to sync`
               : "You're offline — showing saved data"}
@@ -169,9 +164,9 @@ export default function DashboardScreen() {
           <Pressable
             onPress={() => void refresh()}
             accessibilityRole="button"
-            className="rounded-lg bg-warning/15 px-2.5 py-1 active:opacity-70"
+            className="rounded-full border border-accent/30 px-3 py-1 active:opacity-70"
           >
-            <AppText variant="caption" className="font-bold text-warning">
+            <AppText variant="label" className="text-accent">
               Sync
             </AppText>
           </Pressable>
@@ -180,59 +175,91 @@ export default function DashboardScreen() {
 
       {/* Schedule could not be generated — explain, never silently hide it. */}
       {scheduleNotice ? (
-        <View className="flex-row items-center gap-2 rounded-xl bg-danger/10 px-3.5 py-2.5">
-          <TriangleAlert size={15} className="text-danger" />
-          <AppText variant="caption" className="flex-1 text-danger">
+        <View className="flex-row items-center gap-2 rounded-md border border-error/25 bg-error/10 px-3.5 py-2.5">
+          <TriangleAlert size={14} color="#EF4444" />
+          <AppText variant="caption" className="flex-1 text-error">
             {scheduleNotice}
           </AppText>
           <Pressable
             onPress={() => void materializeQuery.refetch()}
             accessibilityRole="button"
             accessibilityLabel="Try again"
-            className="rounded-lg bg-danger/15 px-2.5 py-1 active:opacity-70"
+            className="rounded-full border border-error/30 px-3 py-1 active:opacity-70"
           >
-            <AppText variant="caption" className="font-bold text-danger">
+            <AppText variant="label" className="text-error">
               Retry
             </AppText>
           </Pressable>
         </View>
       ) : null}
 
+      {/* Focal bar — the one place on this screen allowed a coloured aura. */}
+      <View style={AURA} className="rounded-xl border border-primary/30 bg-primary/10 p-5">
+        <View className="flex-row items-start justify-between gap-4">
+          <View className="flex-1">
+            <AppText variant="label" className="text-primary">
+              Today&apos;s progress
+            </AppText>
+            <View className="mt-2 flex-row items-baseline gap-2">
+              <AppText variant="display">{done.length}</AppText>
+              <AppText variant="heading" className="text-on-surface-variant">
+                / {assignments.length}
+              </AppText>
+            </View>
+            <Muted className="mt-1 text-xs">
+              {assignments.length === 0
+                ? 'Nothing scheduled — enjoy the day off.'
+                : pending.length === 0
+                  ? 'Everything is done. Nice.'
+                  : `${pending.length} still to do`}
+            </Muted>
+          </View>
+          <View className="items-end">
+            <AppText variant="mono" className="text-2xl text-primary">
+              {progress}%
+            </AppText>
+            <AppText variant="label" className="mt-1 text-on-surface-variant">
+              Done
+            </AppText>
+          </View>
+        </View>
+        <View className="mt-4 h-2 overflow-hidden rounded-full bg-background">
+          <View
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${progress}%` }}
+          />
+        </View>
+      </View>
+
       {/* Summary */}
       <View className="flex-row gap-2.5">
-        <SummaryTile
-          icon={<CheckCircle2 size={16} color="#16a34a" />}
+        <MetricTile
+          icon={<CheckCircle2 size={16} color="#4ADE80" />}
           value={done.length}
           label="Done"
-          tone="success"
+          tint="#4ADE80"
         />
-        <SummaryTile
-          icon={<CircleDashed size={16} color="#d97706" />}
+        <MetricTile
+          icon={<CircleDashed size={16} color="#FCE570" />}
           value={pending.length}
           label="Pending"
-          tone="warning"
+          tint="#FCE570"
         />
-        <SummaryTile
-          icon={<TriangleAlert size={16} color="#dc2626" />}
+        <MetricTile
+          icon={<TriangleAlert size={16} color="#EF4444" />}
           value={overdueCount}
           label="Overdue"
-          tone="danger"
+          tint="#EF4444"
         />
       </View>
 
       {/* Due today */}
       <SectionTitle
         action={
-          <Pressable
+          <SectionLink
+            label="All tasks"
             onPress={() => router.push('/(app)/(tabs)/tasks')}
-            accessibilityRole="link"
-            className="flex-row items-center gap-1 active:opacity-70"
-          >
-            <AppText variant="caption" className="font-semibold text-primary-600 dark:text-primary-400">
-              All tasks
-            </AppText>
-            <ArrowRight size={13} className="text-primary-600" />
-          </Pressable>
+          />
         }
       >
         Due today
@@ -313,44 +340,37 @@ export default function DashboardScreen() {
         <>
           <SectionTitle
             action={
-              <Pressable
+              <SectionLink
+                label="See all"
                 onPress={() => router.push('/(app)/(tabs)/activity')}
-                accessibilityRole="link"
-                className="flex-row items-center gap-1 active:opacity-70"
-              >
-                <AppText
-                  variant="caption"
-                  className="font-semibold text-primary-600 dark:text-primary-400"
-                >
-                  See all
-                </AppText>
-                <ArrowRight size={13} className="text-primary-600" />
-              </Pressable>
+              />
             }
           >
             Recently done
           </SectionTitle>
-          <Card className="p-3.5 gap-3">
-            {recent.map((completion) => {
+          <Card className="overflow-hidden p-0">
+            {recent.map((completion, index) => {
               const performer = members.find((m) => m.user_id === completion.performed_by);
               const submitter = members.find((m) => m.user_id === completion.completed_by);
               return (
                 <View
                   key={completion.id}
-                  className="flex-row items-center gap-3"
+                  className={
+                    index < recent.length - 1
+                      ? 'flex-row items-center gap-3 border-b border-border px-4 py-3'
+                      : 'flex-row items-center gap-3 px-4 py-3'
+                  }
                 >
                   <CategoryIcon
                     category={completion.task?.category ?? 'other'}
                     icon={completion.task?.icon}
                     color={completion.task?.color}
-                    size={16}
-                    className="h-9 w-9 rounded-xl"
                   />
                   <View className="flex-1">
-                    <AppText variant="body" className="font-semibold" numberOfLines={1}>
+                    <AppText variant="subheading" numberOfLines={1}>
                       {completion.task?.title ?? 'Chore'}
                     </AppText>
-                    <Muted className="text-2xs">
+                    <Muted className="mt-0.5 text-2xs">
                       {performer?.profile.full_name ?? 'Someone'}
                       {submitter && submitter.user_id !== completion.performed_by
                         ? ` · recorded by ${submitter.profile.full_name}`
@@ -370,16 +390,10 @@ export default function DashboardScreen() {
       {/* Activity preview */}
       <SectionTitle
         action={
-          <Pressable
+          <SectionLink
+            label="Feed"
             onPress={() => router.push('/(app)/(tabs)/activity')}
-            accessibilityRole="link"
-            className="flex-row items-center gap-1 active:opacity-70"
-          >
-            <AppText variant="caption" className="font-semibold text-primary-600 dark:text-primary-400">
-              Feed
-            </AppText>
-            <ArrowRight size={13} className="text-primary-600" />
-          </Pressable>
+          />
         }
       >
         Household activity
@@ -395,15 +409,22 @@ export default function DashboardScreen() {
           message="Completed chores, new tasks and changes will show up here."
         />
       ) : (
-        <Card className="p-3.5 gap-3">
-          {activities.map((item) => (
-            <View key={item.id} className="flex-row items-start gap-3">
-              <View className="mt-1 h-2 w-2 rounded-full bg-primary-500" />
+        <Card className="overflow-hidden p-0">
+          {activities.map((item, index) => (
+            <View
+              key={item.id}
+              className={
+                index < activities.length - 1
+                  ? 'flex-row items-start gap-3 border-b border-border px-4 py-3'
+                  : 'flex-row items-start gap-3 px-4 py-3'
+              }
+            >
+              <View className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
               <View className="flex-1">
                 <AppText variant="body" className="leading-5">
                   {item.summary}
                 </AppText>
-                <Muted className="text-2xs">
+                <Muted className="mt-0.5 text-2xs">
                   {formatActivityTime(item.created_at, today)}
                 </Muted>
               </View>
@@ -416,7 +437,7 @@ export default function DashboardScreen() {
       <Button
         variant="secondary"
         fullWidth
-        icon={<RefreshCw size={16} className="text-neutral-700 dark:text-neutral-200" />}
+        icon={<RefreshCw size={14} color="#FAFAFA" />}
         onPress={() => void refreshAll()}
       >
         Refresh
@@ -425,34 +446,19 @@ export default function DashboardScreen() {
   );
 }
 
-function SummaryTile({
-  icon,
-  value,
-  label,
-  tone,
-}: {
-  icon: React.ReactNode;
-  value: number;
-  label: string;
-  tone: 'success' | 'warning' | 'danger';
-}) {
-  const bg =
-    tone === 'success'
-      ? 'bg-success/10'
-      : tone === 'warning'
-        ? 'bg-warning/10'
-        : 'bg-danger/10';
-
+/** Small coral link used in section headers. */
+function SectionLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Card className={["flex-1 items-center gap-1 py-3", bg].join(' ')}>
-      <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-raised dark:bg-dsurface-raised">
-        {icon}
-      </View>
-      <AppText variant="title" className="text-xl">
-        {value}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      className="flex-row items-center gap-1 active:opacity-70"
+    >
+      <AppText variant="label" className="text-primary">
+        {label}
       </AppText>
-      <Muted className="text-2xs">{label}</Muted>
-    </Card>
+      <ArrowRight size={12} color="#F7A5A5" />
+    </Pressable>
   );
 }
 
@@ -494,7 +500,7 @@ function RotationCard({
     description: null,
     category,
     icon: icon ?? 'clipboard-list',
-    color: color ?? '#10b981',
+    color: color ?? '#F7A5A5',
     schedule_type: 'rotation' as const,
     state: 'active' as const,
     start_date: today,

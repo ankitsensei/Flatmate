@@ -151,6 +151,108 @@ runs on Supabase (Supabase is PostgreSQL).
   Register was screenshotted on web; natively it shares every component with
   the verified sign-in screen.
 
+**Design pass — Midnight Categorical Dashboard (dark-only)**
+
+- Replaced the old emerald/white theme with the near-black palette, coral
+  primary, periwinkle secondary, butter accent and categorical task hues.
+- Added Space Grotesk / Plus Jakarta Sans / JetBrains Mono via `expo-font`,
+  generated 59 Solar bold icons locally, and rebuilt every shared primitive
+  (`Card`, `AppText`, `Button`, `Input`, `Badge`, `Segmented`, `Sheet`,
+  `EmptyState`, `DatePicker`, `Skeleton`, `CategoryIcon`).
+- Added the custom tab bar (four tabs + coral FAB) and `MetricTile`, then
+  restyled Home, Tasks, Stats, Activity, Profile, auth, onboarding, household
+  and task screens.
+- Fixed two bugs found while checking on the simulator:
+  1. `AppText` treated `text-center`/`text-xs` as colour utilities, so centred
+     headings fell back to black on the dark canvas. The detector now matches
+     only real colour utilities.
+  2. NativeWind `shadow-*` utilities can remount a subtree outside the router
+     context ("Couldn't find a LinkingContext context"). The coloured aura is
+     now a plain React Native style in `src/components/ui/aura.ts`; no
+     `shadow-*` utility is used anywhere.
+- `npx tsc --noEmit` clean, `npx expo lint` 0 errors / 1 pre-existing
+  React-Hook-Form warning, `npx jest` **143/143 across 13 suites**,
+  `npx expo-doctor` 20/20 checks. Home and Tasks screens visually verified on
+  the iOS simulator (Expo Go, SDK 58).
+
+---
+
+## Design system — Midnight Categorical Dashboard
+
+The app is **dark-only by design**: the root layout pins NativeWind to the
+`dark` scheme and `app.json` sets `userInterfaceStyle` to `"dark"`, so there is
+no light theme to keep in sync.
+
+### Colour tokens (`tailwind.config.js`)
+
+| Token | Hex | Used for |
+| --- | --- | --- |
+| `background` | `#0F0F11` | App canvas |
+| `surface` | `#1A1A1C` | Cards, inputs, tab bar |
+| `surface-alt` | `#27272A` | Nested tiles, unselected chips |
+| `border` | `#3F3F46` | Every hairline |
+| `on-surface` | `#FAFAFA` | Primary text |
+| `on-surface-variant` | `#A1A1AA` | Secondary text |
+| `primary` (coral) | `#F7A5A5` | Primary action, active tab, focal bar |
+| `secondary` (periwinkle) | `#8E99F3` | Selected filter chips |
+| `accent` (butter) | `#FCE570` | Sync/offline notices |
+| `success` (mint) | `#4ADE80` | Completed |
+| `error` | `#EF4444` | Overdue / destructive |
+| `violet` | `#C084FC` | Garbage category |
+| `coral` (chart) | `#FF8577` | Stats bars |
+
+Separation comes from **hairline borders, never drop shadows**. The only
+coloured glow (`AURA` in `src/components/ui/aura.ts`) is reserved for the
+centre tab-bar FAB and the single focal card on a screen (Home progress,
+task-detail "who did it last"). It is a plain React Native shadow style, not a
+NativeWind `shadow-*` utility — the utility's variable-upgrade path can
+remount a subtree outside the router context and crash with "Couldn't find a
+LinkingContext context".
+Radii follow `sm 4 / md 12 / lg 16 / xl 24 / full`. Category colours live in
+`CATEGORY_TINTS` (`src/components/ui/CategoryIcon.tsx`) and are used for the
+task tile, filter dots and stats bars.
+
+### Typography
+
+Loaded in `src/app/_layout.tsx` with `expo-font`:
+
+- **Space Grotesk 700** (`font-heading` / `font-display`) — headlines and big
+  numerals. The design's "900" look is this 700 face with tight tracking;
+  Google Fonts does not ship Space Grotesk 900.
+- **Plus Jakarta Sans 500/700** (`font-sans` / `font-label`) — body copy and
+  the all-caps, wide-tracked micro-labels (`text-2xs uppercase tracking-[1.2px]`).
+- **JetBrains Mono 500** (`font-mono`) — ratios, percentages and tabular
+  numbers.
+
+`AppText` (`src/components/ui/Card.tsx`) is the only text primitive screens
+should use; it applies the default `text-on-surface` colour only when the
+passed `className` has no `text-*` utility, so overrides are deterministic.
+
+### Icons
+
+`src/components/ui/icons.tsx` is **generated** from `@iconify-json/solar`
+(bold variant) into local `react-native-svg` paths — there is no icon runtime
+dependency. The generator lives at
+`/private/var/folders/.../opencode/solar-icons/generate.js`; regenerate it and
+copy the output over `src/components/ui/icons.tsx` after changing the icon
+list. The module exports `Icon`, every icon by its Lucide-compatible name, and
+`tintFromClassName`, which resolves `text-*` classes to concrete hex values so
+icons tint correctly even where SVG `currentColor` does not propagate.
+
+### Splash and icon
+
+`assets/images/icon.png` is the source artwork (1254×1254, opaque black
+background) and the top-level app icon. The Android adaptive layers and splash
+are generated from it:
+
+- `android-icon-foreground.png` / `android-icon-monochrome.png` — adaptive
+  layers (green artwork keyed off black, inside the ~62% safe zone + themed
+  silhouette); `backgroundColor` is `#000000`
+- `splash-logo.png` — **coral silhouette on transparency**, shown on the
+  `#0F0F11` splash at 140px
+
+If you replace `icon.png`, regenerate these three files before building.
+
 ---
 
 ## Apply the database to your Supabase project (required — one time)
@@ -299,9 +401,11 @@ The Android adaptive layers and splash are generated from it:
 - `android-icon-foreground.png` / `android-icon-monochrome.png` — adaptive
   icon layers (green artwork keyed off black, inside the ~62% safe zone +
   themed-icon silhouette); `backgroundColor` is `#000000`
-- `splash-logo.png` — white silhouette shown on the emerald splash
+- `splash-logo.png` — coral silhouette shown on the `#0F0F11` splash
 
-If you replace `icon.png`, regenerate these three files before building.
+If you replace `icon.png`, regenerate these three files before building. See
+**Design system — Midnight Categorical Dashboard** above for the full token,
+font and icon reference.
 
 ### Environment variables (already uploaded once)
 

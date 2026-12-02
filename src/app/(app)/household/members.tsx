@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ShieldCheck, UserMinus, UserPlus } from 'lucide-react-native';
+import { ShieldCheck, UserMinus, UserPlus } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -73,6 +73,7 @@ export default function MembersScreen() {
 
   return (
     <Screen
+      eyebrow="Household"
       title="Members"
       subtitle={active ? `${active.name} · ${members.length || '…'} ${members.length === 1 ? 'person' : 'people'}` : undefined}
       showBack
@@ -80,7 +81,7 @@ export default function MembersScreen() {
         isAdmin ? (
           <Button
             fullWidth
-            icon={<UserPlus size={18} color="#fff" />}
+            icon={<UserPlus size={18} color="#1A1A1C" />}
             onPress={() => router.push('/(app)/household/invite')}
           >
             Invite people
@@ -91,8 +92,8 @@ export default function MembersScreen() {
       }
     >
       {error ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-2.5">
-          <AppText variant="caption" className="text-danger">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-2.5">
+          <AppText variant="caption" className="text-error">
             {error}
           </AppText>
         </View>
@@ -107,7 +108,7 @@ export default function MembersScreen() {
           message="This shouldn't happen — pull to refresh, or invite your flatmates to get going."
         />
       ) : (
-        <Card className="gap-0.5 p-1.5">
+        <Card className="overflow-hidden p-0">
           {members.map((member) => {
             const isSelf = member.user_id === viewerId;
             const tappable = isAdmin && !isSelf;
@@ -120,8 +121,8 @@ export default function MembersScreen() {
                 accessibilityLabel={tappable ? `Manage ${member.profile.full_name}` : undefined}
                 className={
                   tappable
-                    ? 'flex-row items-center gap-3 rounded-xl px-3 py-3 active:bg-surface-sunken dark:active:bg-dsurface-sunken'
-                    : 'flex-row items-center gap-3 px-3 py-3'
+                    ? 'flex-row items-center gap-3 border-b border-border px-4 py-3.5 active:opacity-70'
+                    : 'flex-row items-center gap-3 border-b border-border px-4 py-3.5'
                 }
               >
                 <Avatar
@@ -131,7 +132,7 @@ export default function MembersScreen() {
                 />
                 <View className="flex-1 gap-0.5">
                   <View className="flex-row items-center gap-1.5">
-                    <AppText variant="body" className="font-semibold" numberOfLines={1}>
+                    <AppText variant="subheading" numberOfLines={1}>
                       {member.profile.full_name || 'Someone'}
                     </AppText>
                     {isSelf ? <Muted className="text-2xs">(you)</Muted> : null}
@@ -167,7 +168,7 @@ export default function MembersScreen() {
               <Button
                 variant="secondary"
                 fullWidth
-                icon={<ShieldCheck size={16} className="text-neutral-700 dark:text-neutral-200" />}
+                icon={<ShieldCheck size={16} color="#FAFAFA" />}
                 onPress={() => void changeRole(selected, 'member')}
                 loading={setRoleMutation.isPending}
               >
@@ -177,7 +178,7 @@ export default function MembersScreen() {
               <Button
                 variant="secondary"
                 fullWidth
-                icon={<ShieldCheck size={16} className="text-neutral-700 dark:text-neutral-200" />}
+                icon={<ShieldCheck size={16} color="#FAFAFA" />}
                 onPress={() => void changeRole(selected, 'admin')}
                 loading={setRoleMutation.isPending}
               >

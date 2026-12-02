@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "flatmate",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.flatmate.app",
@@ -38,7 +38,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#059669",
+          "backgroundColor": "#0F0F11",
           "image": "./assets/images/splash-logo.png",
           "imageWidth": 140
         }
@@ -46,7 +46,7 @@
       [
         "expo-notifications",
         {
-          "color": "#059669",
+          "color": "#F7A5A5",
           "defaultChannel": "default"
         }
       ],
@@ -62,7 +62,8 @@
         {
           "disableAutoUpload": true
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": false,

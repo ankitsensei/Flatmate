@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, Share2, X } from 'lucide-react-native';
+import { Check, Copy, Share2, X } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { Share, View } from 'react-native';
 
@@ -129,7 +129,7 @@ export default function InviteScreen() {
 
   if (!isAdmin) {
     return (
-      <Screen title="Invite" showBack>
+      <Screen eyebrow="Household" title="Invite" showBack>
         <EmptyState
           icon={Share2}
           title="Admins only"
@@ -147,9 +147,9 @@ export default function InviteScreen() {
     : invitations.map((i) => ({ ...i, fresh: i.code === freshCode?.code }));
 
   return (
-    <Screen title="Invite" subtitle={active ? `Bring people into ${active.name}` : undefined} showBack>
+    <Screen eyebrow="Household" title="Invite" subtitle={active ? `Bring people into ${active.name}` : undefined} showBack>
       {/* Explanation */}
-      <Card className="gap-1.5 bg-primary-50 p-4 dark:bg-primary-950">
+      <Card className="gap-1.5 border-primary/30 bg-primary/10 p-4">
         <AppText variant="subheading">Share a code, they join instantly</AppText>
         <Muted className="leading-5">
           Anyone with a live code can join this flat from their own phone. Codes expire on their
@@ -158,8 +158,8 @@ export default function InviteScreen() {
       </Card>
 
       {message ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-2.5">
-          <AppText variant="caption" className="text-danger">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-2.5">
+          <AppText variant="caption" className="text-error">
             {message}
           </AppText>
         </View>
@@ -188,9 +188,9 @@ export default function InviteScreen() {
 
       {/* Fresh code */}
       {freshCode ? (
-        <Card className="items-center gap-3 border-primary-200 p-5 dark:border-primary-900">
+        <Card className="items-center gap-3 border-primary/40 bg-primary/10 p-5">
           <View className="flex-row items-center gap-1.5">
-            <Check size={15} className="text-primary-600" />
+            <Check size={15} color="#F7A5A5" />
             <Muted className="text-2xs">
               Expires {expiryDayLabel(freshCode.expires_at, active?.timezone ?? 'Asia/Kolkata', today)}{' '}
               {formatClock(freshCode.expires_at)}
@@ -198,7 +198,7 @@ export default function InviteScreen() {
           </View>
           <AppText
             variant="mono"
-            className="text-3xl font-bold tracking-[0.2em] text-primary-700 dark:text-primary-300"
+            className="text-3xl tracking-[0.2em] text-primary"
             selectable
           >
             {freshCode.code}
@@ -207,7 +207,7 @@ export default function InviteScreen() {
             <Button
               size="sm"
               variant={copied ? 'success' : 'primary'}
-              icon={copied ? <Check size={15} color="#fff" /> : <Copy size={15} color="#fff" />}
+              icon={copied ? <Check size={15} color="#0F0F11" /> : <Copy size={15} color="#1A1A1C" />}
               onPress={() => void copy(freshCode.code)}
             >
               {copied ? 'Copied' : 'Copy code'}
@@ -215,7 +215,7 @@ export default function InviteScreen() {
             <Button
               size="sm"
               variant="secondary"
-              icon={<Share2 size={15} className="text-neutral-700 dark:text-neutral-200" />}
+              icon={<Share2 size={15} color="#FAFAFA" />}
               onPress={() => void share(freshCode.code)}
             >
               Share
@@ -239,11 +239,11 @@ export default function InviteScreen() {
               message="Create a code above and it will appear here until it expires."
             />
           ) : (
-            <Card className="gap-0.5 p-1.5">
+            <Card className="overflow-hidden p-0">
               {rows.map((row) => (
-                <View key={row.id} className="flex-row items-center gap-3 px-3 py-3">
+                <View key={row.id} className="flex-row items-center gap-3 border-b border-border px-4 py-3.5">
                   <View className="flex-1 gap-0.5">
-                    <AppText variant="mono" className="font-bold tracking-widest">
+                    <AppText variant="mono" className="tracking-widest text-primary">
                       {row.code}
                     </AppText>
                     <Muted className="text-2xs">
@@ -255,7 +255,7 @@ export default function InviteScreen() {
                     size="sm"
                     variant="ghost"
                     disabled={revokeMutation.isPending}
-                    icon={<X size={15} className="text-danger" />}
+                    icon={<X size={15} color="#EF4444" />}
                     onPress={() => setRevokeTarget({ id: row.id, code: row.code })}
                   >
                     Revoke

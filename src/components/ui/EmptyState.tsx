@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '@/components/ui/icons';
 import { View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
@@ -8,8 +8,9 @@ import { cn } from '@/components/ui/cn';
 /**
  * Empty state — shown instead of a blank list.
  *
- * Always says *why* it is empty and offers the next action, so a brand-new
- * household is never a dead end.
+ * A dashed hairline keeps the block visually quiet, while the coral icon tile
+ * gives it one point of colour. Always says *why* it is empty and offers the
+ * next action, so a brand-new household is never a dead end.
  */
 export function EmptyState({
   icon: Icon,
@@ -33,17 +34,16 @@ export function EmptyState({
   return (
     <View
       className={cn(
-        'items-center justify-center rounded-card border border-dashed border-surface-border dark:border-dsurface-border',
-        'bg-surface-raised/60 dark:bg-dsurface-raised/60',
+        'items-center justify-center rounded-lg border border-dashed border-border bg-surface/50',
         compact ? 'gap-2 px-5 py-7' : 'gap-3 px-6 py-10',
         className,
       )}
     >
-      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary-100 dark:bg-primary-950">
-        <Icon size={22} className="text-primary-600 dark:text-primary-400" strokeWidth={2} />
+      <View className="h-12 w-12 items-center justify-center rounded-md border border-primary/20 bg-primary/10">
+        <Icon size={22} color="#F7A5A5" />
       </View>
 
-      <AppText variant="subheading" className="text-center">
+      <AppText variant="heading" className="text-center">
         {title}
       </AppText>
       <Muted className="text-center leading-5">{message}</Muted>

@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Mail, CheckCircle2 } from 'lucide-react-native';
+import { Mail, CheckCircle2 } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell';
+import { AppText } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -43,12 +44,12 @@ export default function ForgotPasswordScreen() {
         subtitle="Open the link in your inbox to choose a new password."
         footer={<AuthLink to="/(auth)/sign-in" label="Remembered it?" action="Back to sign in" />}
       >
-        <View className="items-center gap-3 rounded-2xl bg-primary-50 dark:bg-primary-950 px-5 py-6">
-          <CheckCircle2 size={28} className="text-primary-600 dark:text-primary-400" />
-          <Text className="text-center text-sm text-neutral-700 dark:text-neutral-200">
+        <View className="items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 px-5 py-6">
+          <CheckCircle2 size={28} className="text-primary" />
+          <AppText variant="body" className="text-center leading-5">
             If that email has an account, a reset link is on its way. The link expires in one
             hour.
-          </Text>
+          </AppText>
         </View>
         <Button size="lg" fullWidth variant="secondary" onPress={() => router.back()}>
           Back
@@ -77,16 +78,16 @@ export default function ForgotPasswordScreen() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
-            icon={<Mail size={18} className="text-surface-muted" />}
+            icon={<Mail size={18} color="#A1A1AA" />}
           />
         )}
       />
 
       {formError ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <Text className="text-sm font-medium text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="body" className="text-error" accessibilityRole="alert">
             {formError}
-          </Text>
+          </AppText>
         </View>
       ) : null}
 

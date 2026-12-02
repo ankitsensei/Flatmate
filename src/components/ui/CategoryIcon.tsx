@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '@/components/ui/icons';
 import {
   Armchair,
   Bath,
@@ -13,15 +13,29 @@ import {
   Sprout,
   Trash2,
   Wrench,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { View } from 'react-native';
 
 import { cn } from '@/components/ui/cn';
 import type { TaskCategory } from '@/types/domain';
 
 /**
+ * Categorical hues. Each category keeps one colour everywhere it appears —
+ * the task tile, the filter chip and the stats bar — so the dashboard can be
+ * read by colour before the labels are read.
+ */
+export const CATEGORY_TINTS: Record<TaskCategory, string> = {
+  food: '#F7A5A5',
+  cleaning: '#8E99F3',
+  garbage: '#C084FC',
+  shopping: '#FCE570',
+  maintenance: '#4ADE80',
+  other: '#FF8577',
+};
+
+/**
  * Maps a task category (and free-form icon names stored in the DB) to a
- * Lucide icon. Unknown names fall back to the clipboard so a corrupted row
+ * Solar icon. Unknown names fall back to the clipboard so a corrupted row
  * can never crash the UI.
  */
 const CATEGORY_ICONS: Record<TaskCategory, LucideIcon> = {
@@ -55,12 +69,35 @@ const ICON_BY_NAME: Record<string, LucideIcon> = Object.fromEntries(
   TASK_ICONS.map((i) => [i.name, i.icon]),
 );
 
-/** Icon badge used on every task card. */
+/**
+ * Categorical task tile: a 48px square with a 10% colour wash, a 20% border
+ * and the glyph at full strength.
+ *
+ * Rows created before the Midnight redesign carry the old defaults
+ * (`#10b981` green + `clipboard-list`). Those are treated as "no custom
+ * choice" so every category shows its own colour and glyph; a colour the user
+ * explicitly picked still wins.
+ */
+const LEGACY_DEFAULT_COLOR = '#10b981';
+
+/** Old Lucide icon names that may still exist in the database. */
+const LEGACY_ICONS: Record<string, LucideIcon> = {
+  utensils: ChefHat,
+  'chef-hat': ChefHat,
+  'paint-brush': Brush,
+  'trash-bin': Trash2,
+  'shopping-cart': ShoppingBasket,
+  'spray-can': Droplets,
+  droplet: Droplets,
+  bed: BedDouble,
+  sofa: Armchair,
+};
+
 export function CategoryIcon({
   category,
   icon,
   color,
-  size = 20,
+  size = 24,
   className,
 }: {
   category: TaskCategory;
@@ -69,19 +106,26 @@ export function CategoryIcon({
   size?: number;
   className?: string;
 }) {
+  const customIcon = icon && icon !== 'clipboard-list' ? icon : null;
   // A plain lookup (never a factory call): the component reference must be
   // stable across renders, or React would rebuild its state on every render.
-  const Icon = icon
-    ? (ICON_BY_NAME[icon] ?? ClipboardList)
+  const Icon = customIcon
+    ? (ICON_BY_NAME[customIcon] ?? LEGACY_ICONS[customIcon] ?? CATEGORY_ICONS[category] ?? ClipboardList)
     : (CATEGORY_ICONS[category] ?? ClipboardList);
-  const tint = color ?? '#10b981';
+  const tint =
+    color && color.toLowerCase() !== LEGACY_DEFAULT_COLOR
+      ? color
+      : (CATEGORY_TINTS[category] ?? '#F7A5A5');
 
   return (
     <View
-      style={{ backgroundColor: `${tint}1a` }}
-      className={cn('h-11 w-11 items-center justify-center rounded-2xl', className)}
+      style={{ backgroundColor: `${tint}1A`, borderColor: `${tint}33` }}
+      className={cn(
+        'h-12 w-12 items-center justify-center rounded-md border',
+        className,
+      )}
     >
-      <Icon size={size} color={tint} strokeWidth={2} />
+      <Icon size={size} color={tint} />
     </View>
   );
 }

@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Mail, Lock } from 'lucide-react-native';
+import { Mail, Lock } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell';
+import { AppText } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -57,7 +58,7 @@ export default function SignInScreen() {
             keyboardType="email-address"
             textContentType="emailAddress"
             returnKeyType="next"
-            icon={<Mail size={18} className="text-surface-muted" />}
+            icon={<Mail size={18} color="#A1A1AA" />}
           />
         )}
       />
@@ -79,26 +80,27 @@ export default function SignInScreen() {
               textContentType="password"
               returnKeyType="go"
               onSubmitEditing={() => void onSubmit()}
-              icon={<Lock size={18} className="text-surface-muted" />}
+              icon={<Lock size={18} color="#A1A1AA" />}
             />
             <View className="items-end">
-              <Text
+              <AppText
+                variant="label"
                 onPress={() => router.push('/(auth)/forgot-password')}
-                className="text-xs font-semibold text-primary-600 dark:text-primary-400"
+                className="text-primary"
                 accessibilityRole="link"
               >
                 Forgot password?
-              </Text>
+              </AppText>
             </View>
           </View>
         )}
       />
 
       {formError ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <Text className="text-sm font-medium text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="body" className="text-error" accessibilityRole="alert">
             {formError}
-          </Text>
+          </AppText>
         </View>
       ) : null}
 

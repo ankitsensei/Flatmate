@@ -1,4 +1,4 @@
-import { Activity as ActivityIcon, RefreshCw } from 'lucide-react-native';
+import { Activity as ActivityIcon, RefreshCw } from '@/components/ui/icons';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -50,6 +50,7 @@ export default function ActivityScreen() {
 
   return (
     <Screen
+      eyebrow="Audit trail"
       title="Activity"
       subtitle={active?.name ? `What's been happening in ${active.name}` : undefined}
       right={
@@ -58,9 +59,9 @@ export default function ActivityScreen() {
           accessibilityRole="button"
           accessibilityLabel="Refresh activity"
           hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
         >
-          <RefreshCw size={18} className="text-neutral-700 dark:text-neutral-200" />
+          <RefreshCw size={16} color="#FAFAFA" />
         </Pressable>
       }
     >
@@ -68,7 +69,7 @@ export default function ActivityScreen() {
         <ListSkeleton count={5} />
       ) : activityQuery.isError ? (
         <Card className="gap-3 p-4">
-          <AppText variant="body" className="text-danger">
+          <AppText variant="body" className="text-error">
             {(activityQuery.error as Error)?.message ?? 'Could not load the activity feed.'}
           </AppText>
           <Button variant="secondary" size="sm" onPress={() => void activityQuery.refetch()}>
@@ -86,8 +87,8 @@ export default function ActivityScreen() {
           {groups.map((group) => (
             <View key={group.date} className="gap-2.5">
               <SectionTitle>{group.label}</SectionTitle>
-              <Card className="gap-3 p-3.5">
-                {group.items.map((item) => {
+              <Card className="overflow-hidden p-0">
+                {group.items.map((item, index) => {
                   const actor = item.actor_id ? memberNames.get(item.actor_id) : undefined;
                   // Completion summaries already carry the name ("Ankit
                   // completed …"); the other actions do not, so add it.
@@ -97,8 +98,15 @@ export default function ActivityScreen() {
                       : item.summary;
 
                   return (
-                    <View key={item.id} className="flex-row items-start gap-3">
-                      <View className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary-500" />
+                    <View
+                      key={item.id}
+                      className={
+                        index < group.items.length - 1
+                          ? 'flex-row items-start gap-3 border-b border-border px-4 py-3'
+                          : 'flex-row items-start gap-3 px-4 py-3'
+                      }
+                    >
+                      <View className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                       <View className="flex-1 gap-0.5">
                         <AppText variant="body" className="leading-5">
                           {text}
@@ -124,7 +132,7 @@ export default function ActivityScreen() {
               Load older activity
             </Button>
           ) : (
-            <Muted className="pb-2 text-center text-2xs">You’ reached the beginning.</Muted>
+            <Muted className="pb-2 text-center text-2xs">You&apos;ve reached the beginning.</Muted>
           )}
         </>
       )}

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft } from '@/components/ui/icons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,10 +9,13 @@ import { cn } from '@/components/ui/cn';
 /**
  * Page shell: safe area, consistent padding and an optional header.
  *
- * Every screen uses this so spacing and the header look identical
- * throughout the app.
+ * The header follows the dashboard's editorial rhythm: an all-caps eyebrow,
+ * then the screen title in Space Grotesk caps, then optional supporting copy.
+ * Every screen uses this so spacing and the header look identical throughout
+ * the app.
  */
 export function Screen({
+  eyebrow,
   title,
   subtitle,
   showBack = false,
@@ -24,6 +27,8 @@ export function Screen({
   children,
   footer,
 }: {
+  /** Small all-caps context line above the title. */
+  eyebrow?: string;
   title?: string;
   subtitle?: string;
   showBack?: boolean;
@@ -39,28 +44,33 @@ export function Screen({
   const handleBack = onBack ?? (() => router.back());
 
   const header =
-    title || showBack || right ? (
-      <View className="mb-4 flex-row items-start justify-between gap-3 px-5 pt-2">
-        <View className="flex-1 flex-row items-center gap-2">
+    title || eyebrow || showBack || right ? (
+      <View className="mb-5 flex-row items-start justify-between gap-3 px-5 pt-3">
+        <View className="flex-1 flex-row items-start gap-2">
           {showBack ? (
             <Pressable
               onPress={handleBack}
               accessibilityRole="button"
               accessibilityLabel="Go back"
               hitSlop={12}
-              className="-ml-2 h-10 w-10 items-center justify-center rounded-full active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+              className="-ml-2 mt-0.5 h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
             >
-              <ChevronLeft size={24} className="text-neutral-800 dark:text-neutral-200" />
+              <ChevronLeft size={20} color="#FAFAFA" />
             </Pressable>
           ) : null}
           <View className="flex-1">
+            {eyebrow ? (
+              <AppText variant="label" className="mb-1.5 text-primary">
+                {eyebrow}
+              </AppText>
+            ) : null}
             {title ? (
               <AppText variant="title" numberOfLines={1}>
                 {title}
               </AppText>
             ) : null}
             {subtitle ? (
-              <AppText variant="caption" className="mt-0.5 text-surface-muted dark:text-dsurface-muted">
+              <AppText variant="caption" className="mt-1 text-on-surface-variant">
                 {subtitle}
               </AppText>
             ) : null}
@@ -87,18 +97,22 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-surface dark:bg-dsurface" edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      className={cn('flex-1 bg-background', className)}
+      edges={['top', 'left', 'right']}
+    >
       <View className="flex-1">{body}</View>
       {footer ? (
-        <View className="border-t border-surface-border/70 dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised px-5 pb-4 pt-3">
-          {footer}
-        </View>
+        <View className="border-t border-border bg-background px-5 pb-4 pt-3">{footer}</View>
       ) : null}
     </SafeAreaView>
   );
 }
 
-/** Section heading inside a screen. */
+/**
+ * Section heading inside a screen: an all-caps micro-label, a hairline that
+ * runs to the edge, then an optional action.
+ */
 export function SectionTitle({
   children,
   action,
@@ -109,10 +123,11 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <View className={cn('mb-2 mt-2 flex-row items-center justify-between', className)}>
-      <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+    <View className={cn('mb-3 mt-2 flex-row items-center gap-3', className)}>
+      <AppText variant="label" className="text-on-surface-variant">
         {children}
       </AppText>
+      <View className="h-px flex-1 bg-border" />
       {action}
     </View>
   );

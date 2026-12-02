@@ -49,22 +49,22 @@ export default function NewTaskScreen() {
   };
 
   return (
-    <Screen title="New task" showBack subtitle={`In ${active?.name ?? 'your flat'}`}>
+    <Screen eyebrow="New chore" title="New task" showBack subtitle={`In ${active?.name ?? 'your flat'}`}>
       <Stack.Screen options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
 
       {membersQuery.isLoading ? (
-        <AppText variant="body" className="text-surface-muted dark:text-dsurface-muted">
+        <AppText variant="body" className="text-on-surface-variant">
           Loading members…
         </AppText>
       ) : members.length === 0 ? (
-        <AppText variant="body" className="text-surface-muted dark:text-dsurface-muted">
+        <AppText variant="body" className="text-on-surface-variant">
           Your flat has no members yet.
         </AppText>
       ) : null}
 
       {error ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <AppText variant="caption" className="text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="caption" className="text-error" accessibilityRole="alert">
             {error}
           </AppText>
         </View>

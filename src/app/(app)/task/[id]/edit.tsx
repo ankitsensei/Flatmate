@@ -12,7 +12,7 @@ import { useMembers } from '@/lib/queries/household';
 import { useSaveTask, useTask, type TaskWithSchedule } from '@/lib/queries/tasks';
 import { buildScheduleConfig, parseScheduleConfig } from '@/lib/scheduling/config';
 import type { TaskFormValues } from '@/lib/validation/task';
-import { ClipboardList } from 'lucide-react-native';
+import { ClipboardList } from '@/components/ui/icons';
 
 /**
  * Edit an existing task.
@@ -93,7 +93,7 @@ export default function EditTaskScreen() {
 
   if (taskQuery.isLoading || membersQuery.isLoading) {
     return (
-      <Screen title="Edit task" showBack>
+      <Screen eyebrow="Chore" title="Edit task" showBack>
         <ListSkeleton count={3} />
       </Screen>
     );
@@ -101,7 +101,7 @@ export default function EditTaskScreen() {
 
   if (!task || !initialValues) {
     return (
-      <Screen title="Edit task" showBack>
+      <Screen eyebrow="Chore" title="Edit task" showBack>
         <EmptyState
           icon={ClipboardList}
           title="Task not found"
@@ -114,7 +114,7 @@ export default function EditTaskScreen() {
   }
 
   return (
-    <Screen title="Edit task" showBack subtitle={task.title}>
+    <Screen eyebrow="Chore" title="Edit task" showBack subtitle={task.title}>
       <Stack.Screen options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
 
       <Muted className="text-2xs">
@@ -122,8 +122,8 @@ export default function EditTaskScreen() {
       </Muted>
 
       {error ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <AppText variant="caption" className="text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="caption" className="text-error" accessibilityRole="alert">
             {error}
           </AppText>
         </View>
@@ -139,7 +139,7 @@ export default function EditTaskScreen() {
           onSubmit={submit}
         />
       ) : (
-        <AppText variant="body" className="text-surface-muted dark:text-dsurface-muted">
+        <AppText variant="body" className="text-on-surface-variant">
           Preparing the form…
         </AppText>
       )}

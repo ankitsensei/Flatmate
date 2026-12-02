@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Mail, Lock, User } from 'lucide-react-native';
+import { Mail, Lock, User } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell';
+import { AppText } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -76,7 +77,7 @@ export default function SignUpScreen() {
             autoComplete="name"
             textContentType="name"
             returnKeyType="next"
-            icon={<User size={18} className="text-surface-muted" />}
+            icon={<User size={18} color="#A1A1AA" />}
           />
         )}
       />
@@ -97,7 +98,7 @@ export default function SignUpScreen() {
             keyboardType="email-address"
             textContentType="emailAddress"
             returnKeyType="next"
-            icon={<Mail size={18} className="text-surface-muted" />}
+            icon={<Mail size={18} color="#A1A1AA" />}
           />
         )}
       />
@@ -118,7 +119,7 @@ export default function SignUpScreen() {
             textContentType="newPassword"
             returnKeyType="next"
             hint="Use at least 8 characters."
-            icon={<Lock size={18} className="text-surface-muted" />}
+            icon={<Lock size={18} color="#A1A1AA" />}
           />
         )}
       />
@@ -137,16 +138,16 @@ export default function SignUpScreen() {
             secureTextEntry
             returnKeyType="go"
             onSubmitEditing={() => void onSubmit()}
-            icon={<Lock size={18} className="text-surface-muted" />}
+            icon={<Lock size={18} color="#A1A1AA" />}
           />
         )}
       />
 
       {formError ? (
-        <View className="rounded-xl bg-danger/10 px-3.5 py-3">
-          <Text className="text-sm font-medium text-danger" accessibilityRole="alert">
+        <View className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3">
+          <AppText variant="body" className="text-error" accessibilityRole="alert">
             {formError}
-          </Text>
+          </AppText>
         </View>
       ) : null}
 

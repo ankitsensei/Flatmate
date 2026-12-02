@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Calendar, Check, Clock, Repeat, Users } from 'lucide-react-native';
+import { Calendar, Check, Clock, Repeat, Users } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, Switch, View } from 'react-native';
@@ -165,7 +165,7 @@ export function TaskForm({
 
         {/* Category */}
         <View className="gap-2">
-          <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+          <AppText variant="label" className="text-on-surface-variant">
             Category
           </AppText>
           <Controller
@@ -182,16 +182,16 @@ export function TaskForm({
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                       className={cn(
-                        'flex-row items-center gap-1.5 rounded-pill border px-3.5 py-2',
+                        'flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 active:opacity-80',
                         active
-                          ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                          : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised',
+                          ? 'border-primary/50 bg-primary/15'
+                          : 'border-border bg-surface',
                       )}
                     >
-                      {active ? <Check size={13} className="text-primary-600" /> : null}
+                      {active ? <Check size={13} color="#F7A5A5" /> : null}
                       <AppText
                         variant="caption"
-                        className={active ? 'font-bold text-primary-700 dark:text-primary-300' : ''}
+                        className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
                       >
                         {category.label}
                       </AppText>
@@ -206,7 +206,7 @@ export function TaskForm({
 
       {/* ── Schedule type ──────────────────────────────────────── */}
       <View className="gap-2">
-        <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+        <AppText variant="label" className="text-on-surface-variant">
           How should it repeat?
         </AppText>
         <Controller
@@ -223,19 +223,19 @@ export function TaskForm({
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
                     className={cn(
-                      'flex-row items-start gap-3 rounded-2xl border p-3.5',
+                      'flex-row items-start gap-3 rounded-lg border p-3.5 active:opacity-90',
                       active
-                        ? 'border-primary-500 bg-primary-50/70 dark:bg-primary-950/60'
-                        : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised',
+                        ? 'border-primary/50 bg-primary/10'
+                        : 'border-border bg-surface',
                     )}
                   >
                     <View
                       className={cn(
                         'mt-0.5 h-4 w-4 items-center justify-center rounded-full border-2',
-                        active ? 'border-primary-600 bg-primary-600' : 'border-surface-muted',
+                        active ? 'border-primary bg-primary' : 'border-border',
                       )}
                     >
-                      {active ? <View className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                      {active ? <View className="h-1.5 w-1.5 rounded-full bg-[#1A1A1C]" /> : null}
                     </View>
                     <View className="flex-1 gap-0.5">
                       <AppText variant="subheading" className="text-sm">
@@ -250,12 +250,12 @@ export function TaskForm({
           )}
         />
         {errors.weeklyDays ? (
-          <AppText variant="caption" className="text-danger">
+          <AppText variant="caption" className="text-error">
             {errors.weeklyDays.message as string}
           </AppText>
         ) : null}
         {errors.memberIds ? (
-          <AppText variant="caption" className="text-danger">
+          <AppText variant="caption" className="text-error">
             {errors.memberIds.message as string}
           </AppText>
         ) : null}
@@ -265,12 +265,12 @@ export function TaskForm({
       {scheduleType === 'fixed_weekly' ? (
         <View className="gap-2">
           <View className="flex-row items-center gap-1.5">
-            <Repeat size={14} className="text-surface-muted" />
-            <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+            <Repeat size={14} color="#A1A1AA" />
+            <AppText variant="label" className="text-on-surface-variant">
               Who does what, each day
             </AppText>
           </View>
-          <View className="gap-1.5 rounded-2xl border border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised p-2">
+          <View className="gap-1 rounded-lg border border-border bg-surface p-1">
             {WEEKDAYS_LONG.map((label, index) => {
               const weekday = index as WeekdayIndex;
               const assigned = weeklyDays.find((d) => d.weekday === weekday);
@@ -280,7 +280,7 @@ export function TaskForm({
                   onPress={() => setWeekdayPicker(weekday)}
                   accessibilityRole="button"
                   accessibilityLabel={`${label} assignment`}
-                  className="flex-row items-center justify-between rounded-xl px-3 py-2.5 active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+                  className="flex-row items-center justify-between rounded-md px-3 py-2.5 active:bg-surface-alt"
                 >
                   <AppText variant="body" className="font-medium">
                     {label}
@@ -289,17 +289,15 @@ export function TaskForm({
                     <AppText
                       variant="caption"
                       className={cn(
-                        'font-semibold',
-                        assigned
-                          ? 'text-primary-700 dark:text-primary-300'
-                          : 'text-surface-muted dark:text-dsurface-muted',
+                        'font-label',
+                        assigned ? 'text-primary' : 'text-on-surface-variant',
                       )}
                     >
                       {assigned
                         ? assigned.memberIds.map(memberName).join(', ')
                         : 'Not scheduled'}
                     </AppText>
-                    <Calendar size={15} className="text-surface-muted" />
+                    <Calendar size={15} color="#A1A1AA" />
                   </View>
                 </Pressable>
               );
@@ -313,8 +311,8 @@ export function TaskForm({
       scheduleType === 'on_demand' ? (
         <View className="gap-2">
           <View className="flex-row items-center gap-1.5">
-            <Users size={14} className="text-surface-muted" />
-            <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+            <Users size={14} color="#A1A1AA" />
+            <AppText variant="label" className="text-on-surface-variant">
               {scheduleType === 'rotation'
                 ? 'Rotation order (tap in order)'
                 : scheduleType === 'on_demand'
@@ -334,22 +332,22 @@ export function TaskForm({
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   className={cn(
-                    'flex-row items-center gap-2 rounded-pill border px-3 py-2',
+                    'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
                     active
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                      : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised',
+                      ? 'border-primary/50 bg-primary/15'
+                      : 'border-border bg-surface',
                   )}
                 >
                   {scheduleType === 'rotation' && active ? (
-                    <View className="h-5 w-5 items-center justify-center rounded-full bg-primary-600">
-                      <AppText variant="caption" className="font-bold text-white">
+                    <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
+                      <AppText variant="caption" className="font-label text-[#1A1A1C]">
                         {index + 1}
                       </AppText>
                     </View>
                   ) : null}
                   <AppText
                     variant="caption"
-                    className={active ? 'font-bold text-primary-700 dark:text-primary-300' : ''}
+                    className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
                   >
                     {member.profile.full_name}
                   </AppText>
@@ -368,41 +366,41 @@ export function TaskForm({
 
       {/* ── Dates ──────────────────────────────────────────────── */}
       <View className="gap-2">
-        <AppText variant="label" className="text-surface-muted dark:text-dsurface-muted">
+        <AppText variant="label" className="text-on-surface-variant">
           Dates
         </AppText>
         <View className="flex-row gap-2.5">
           <Pressable
             onPress={() => setDatePicker('start')}
-            className="flex-1 flex-row items-center justify-between rounded-xl border border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised px-3.5 py-3 active:opacity-80"
+            className="flex-1 flex-row items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-3 active:opacity-80"
           >
             <View>
               <Muted className="text-2xs">Starts</Muted>
-              <AppText variant="body" className="font-semibold">
+              <AppText variant="subheading">
                 {startDate}
               </AppText>
             </View>
-            <Calendar size={16} className="text-surface-muted" />
+            <Calendar size={16} color="#A1A1AA" />
           </Pressable>
 
           <Pressable
             onPress={() => setDatePicker('end')}
-            className="flex-1 flex-row items-center justify-between rounded-xl border border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised px-3.5 py-3 active:opacity-80"
+            className="flex-1 flex-row items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-3 active:opacity-80"
           >
             <View>
               <Muted className="text-2xs">Ends (optional)</Muted>
               <AppText
                 variant="body"
-                className={cn('font-semibold', !endDate && 'text-surface-muted dark:text-dsurface-muted')}
+                className={cn('font-label', !endDate && 'text-on-surface-variant')}
               >
                 {endDate || 'No end'}
               </AppText>
             </View>
-            <Calendar size={16} className="text-surface-muted" />
+            <Calendar size={16} color="#A1A1AA" />
           </Pressable>
         </View>
         {errors.end_date ? (
-          <AppText variant="caption" className="text-danger">
+          <AppText variant="caption" className="text-error">
             {errors.end_date.message}
           </AppText>
         ) : null}
@@ -410,11 +408,11 @@ export function TaskForm({
 
       {/* ── Reminder ───────────────────────────────────────────── */}
       <View className="gap-2">
-        <View className="flex-row items-center justify-between rounded-2xl border border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised px-3.5 py-3">
+        <View className="flex-row items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-3">
           <View className="flex-row items-center gap-2">
-            <Clock size={16} className="text-surface-muted" />
+            <Clock size={16} color="#A1A1AA" />
             <View>
-              <AppText variant="body" className="font-semibold">
+              <AppText variant="subheading">
                 Daily reminder
               </AppText>
               <Muted className="text-2xs">A gentle nudge, never a spam</Muted>
@@ -427,7 +425,8 @@ export function TaskForm({
               <Switch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ true: '#10b981', false: '#d6d3ce' }}
+                trackColor={{ true: '#F7A5A5', false: '#27272A' }}
+                thumbColor="#FAFAFA"
                 accessibilityLabel="Enable daily reminder"
               />
             )}
@@ -449,15 +448,15 @@ export function TaskForm({
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                       className={cn(
-                        'rounded-pill border px-3.5 py-2',
+                        'rounded-full border px-3.5 py-2 active:opacity-80',
                         active
-                          ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                          : 'border-surface-border dark:border-dsurface-border',
+                          ? 'border-primary/50 bg-primary/15'
+                          : 'border-border bg-surface',
                       )}
                     >
                       <AppText
                         variant="caption"
-                        className={active ? 'font-bold text-primary-700 dark:text-primary-300' : ''}
+                        className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
                       >
                         {formatTime24(time)}
                       </AppText>
@@ -550,16 +549,16 @@ export function TaskForm({
               accessibilityState={{ checked: active }}
               accessibilityLabel={member.profile.full_name}
               className={cn(
-                'flex-row items-center justify-between rounded-xl border px-3.5 py-3',
+                'flex-row items-center justify-between rounded-lg border px-3.5 py-3 active:opacity-80',
                 active
-                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
-                  : 'border-surface-border dark:border-dsurface-border bg-surface-raised dark:bg-dsurface-raised',
+                  ? 'border-primary/50 bg-primary/15'
+                  : 'border-border bg-surface',
               )}
             >
               <AppText variant="body" className="font-medium">
                 {member.profile.full_name}
               </AppText>
-              {active ? <Check size={16} className="text-primary-600" /> : null}
+              {active ? <Check size={16} color="#F7A5A5" /> : null}
             </Pressable>
           );
         })}

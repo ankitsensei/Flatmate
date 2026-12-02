@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
@@ -7,10 +7,12 @@ import { cn } from '@/components/ui/cn';
 /**
  * Labeled text field with inline validation.
  *
+ * - The label is a Plus Jakarta 700 all-caps micro-label, matching every other
+ *   field label in the system.
+ * - The field sits on the raised surface at the large radius with a hairline
+ *   border; focus switches the hairline to butter yellow.
  * - Errors are announced to screen readers and rendered directly under the
  *   field so the user never has to guess what went wrong.
- * - The border turns emerald while the field has focus, which makes the
- *   active field obvious on both touch and web.
  * - Password fields get an eye toggle, so a typo is visible before submit
  *   instead of costing a failed sign-in.
  */
@@ -40,28 +42,24 @@ export function Input({
   const showReveal = Boolean(secureTextEntry);
 
   return (
-    <View className={cn('gap-1.5', containerClassName)}>
+    <View className={cn('gap-2', containerClassName)}>
       {label ? (
-        <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+        <Text className="font-label text-2xs uppercase tracking-[1.2px] text-on-surface-variant">
           {label}
         </Text>
       ) : null}
 
       <View
         className={cn(
-          'flex-row items-center gap-2 rounded-xl border bg-surface-raised px-3.5',
-          'h-12 dark:bg-dsurface-raised',
-          error
-            ? 'border-danger'
-            : focused
-              ? 'border-primary-500 bg-primary-500/5 dark:bg-primary-500/10'
-              : 'border-surface-border dark:border-dsurface-border',
+          'flex-row items-center gap-2 rounded-lg border bg-surface px-4',
+          'min-h-14',
+          error ? 'border-error' : focused ? 'border-accent' : 'border-border',
         )}
       >
         {icon}
         <TextInput
-          placeholderTextColor="#9a948c"
-          className={cn('flex-1 text-[15px] text-neutral-900 dark:text-neutral-50 py-0', className)}
+          placeholderTextColor="#71717A"
+          className={cn('flex-1 py-3 font-sans text-[15px] text-on-surface', className)}
           accessibilityLabel={label ?? rest.placeholder}
           secureTextEntry={showReveal ? !revealed : undefined}
           onFocus={(event) => {
@@ -84,9 +82,9 @@ export function Input({
             className="items-center justify-center rounded-full p-1 active:opacity-60"
           >
             {revealed ? (
-              <EyeOff size={18} className="text-surface-muted dark:text-dsurface-muted" />
+              <EyeOff size={18} color="#A1A1AA" />
             ) : (
-              <Eye size={18} className="text-surface-muted dark:text-dsurface-muted" />
+              <Eye size={18} color="#A1A1AA" />
             )}
           </Pressable>
         ) : null}
@@ -94,14 +92,14 @@ export function Input({
 
       {error ? (
         <Text
-          className="text-xs font-medium text-danger"
+          className="font-sans text-xs text-error"
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
           {error}
         </Text>
       ) : hint ? (
-        <Text className="text-xs text-surface-muted dark:text-dsurface-muted">{hint}</Text>
+        <Text className="font-sans text-xs text-on-surface-variant">{hint}</Text>
       ) : null}
     </View>
   );

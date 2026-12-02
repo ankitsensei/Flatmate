@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { KeyRound } from 'lucide-react-native';
+import { KeyRound } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -68,7 +68,7 @@ export default function JoinHouseholdScreen() {
             autoComplete="off"
             returnKeyType="go"
             onSubmitEditing={() => void onSubmit()}
-            icon={<KeyRound size={18} className="text-surface-muted dark:text-dsurface-muted" />}
+            icon={<KeyRound size={18} color="#A1A1AA" />}
           />
         )}
       />
@@ -78,7 +78,7 @@ export default function JoinHouseholdScreen() {
       {formError ? (
         <AppText
           variant="body"
-          className="rounded-xl bg-danger/10 px-3.5 py-3 text-sm font-medium text-danger"
+          className="rounded-md border border-error/25 bg-error/10 px-3.5 py-3 text-sm text-error"
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >

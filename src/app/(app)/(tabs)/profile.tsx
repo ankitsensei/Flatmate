@@ -8,7 +8,7 @@ import {
   UserPlus,
   Users,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
@@ -71,11 +71,15 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen title="Profile">
+    <Screen eyebrow="Account" title="Profile">
       {/* Identity */}
       <Card className="flex-row items-center gap-4 p-4">
-        <Avatar name={profile?.full_name ?? user?.email ?? 'You'} uri={profile?.avatar_url} size={56} />
-        <View className="flex-1 gap-0.5">
+        <Avatar
+          name={profile?.full_name ?? user?.email ?? 'You'}
+          uri={profile?.avatar_url}
+          size={64}
+        />
+        <View className="flex-1 gap-1">
           <AppText variant="heading" numberOfLines={1}>
             {profile?.full_name || 'Your name'}
           </AppText>
@@ -83,7 +87,7 @@ export default function ProfileScreen() {
             {user?.email}
           </Muted>
           {active ? (
-            <View className="mt-1.5 flex-row items-center gap-2">
+            <View className="mt-1 flex-row items-center gap-2">
               <Badge tone="primary">{isAdmin ? 'Admin' : 'Member'}</Badge>
               <Muted className="flex-1 text-2xs" numberOfLines={1}>
                 {active.name}
@@ -107,21 +111,19 @@ export default function ProfileScreen() {
 
       {/* Notifications — per flat */}
       <SectionTitle>Notifications · {active?.name ?? 'your flat'}</SectionTitle>
-      <Card className="gap-1 p-1.5">
-        <View className="flex-row items-center gap-3 px-3 py-2.5">
-          <Bell size={17} className="text-primary-600 dark:text-primary-400" />
+      <Card className="overflow-hidden p-0">
+        <View className="flex-row items-center gap-3 px-4 py-3.5">
+          <Bell size={17} color="#F7A5A5" />
           <View className="flex-1">
-            <AppText variant="body" className="font-semibold">
-              Daily reminder
-            </AppText>
-            <Muted className="text-2xs">A morning nudge with what’s due.</Muted>
+            <AppText variant="subheading">Daily reminder</AppText>
+            <Muted className="text-2xs">A morning nudge with what&apos;s due.</Muted>
           </View>
           <Switch
             value={prefs?.daily_reminder ?? false}
             disabled={!prefs || updatePrefs.isPending}
             onValueChange={(value) => void savePatch({ daily_reminder: value })}
-            trackColor={{ true: '#059669', false: '#d6d3d1' }}
-            thumbColor="#ffffff"
+            trackColor={{ true: '#F7A5A5', false: '#27272A' }}
+            thumbColor="#FAFAFA"
           />
         </View>
 
@@ -164,8 +166,8 @@ export default function ProfileScreen() {
         />
 
         {prefError ? (
-          <View className="mx-3 mb-3 rounded-xl bg-danger/10 px-3 py-2">
-            <AppText variant="caption" className="text-danger">
+          <View className="mx-4 mb-3 rounded-md border border-error/25 bg-error/10 px-3 py-2">
+            <AppText variant="caption" className="text-error">
               {prefError}
             </AppText>
           </View>
@@ -174,24 +176,26 @@ export default function ProfileScreen() {
 
       {/* Flat management */}
       <SectionTitle>Flat</SectionTitle>
-      <Card className="gap-0.5 p-1.5">
+      <Card className="overflow-hidden p-0">
         <NavRow
-          icon={<Settings size={17} className="text-neutral-600 dark:text-neutral-300" />}
+          icon={<Settings size={17} color="#A1A1AA" />}
           label="Flat settings"
           value={active?.name}
           onPress={() => router.push('/(app)/household/settings')}
         />
         <NavRow
-          icon={<Users size={17} className="text-neutral-600 dark:text-neutral-300" />}
+          icon={<Users size={17} color="#A1A1AA" />}
           label="Members"
           value={membersQuery.data ? `${membersQuery.data.length}` : undefined}
           onPress={() => router.push('/(app)/household/members')}
+          last={!isAdmin}
         />
         {isAdmin ? (
           <NavRow
-            icon={<UserPlus size={17} className="text-neutral-600 dark:text-neutral-300" />}
+            icon={<UserPlus size={17} color="#A1A1AA" />}
             label="Invite people"
             onPress={() => router.push('/(app)/household/invite')}
+            last
           />
         ) : null}
       </Card>
@@ -201,7 +205,7 @@ export default function ProfileScreen() {
         variant="secondary"
         fullWidth
         className="mt-1"
-        icon={<LogOut size={16} className="text-neutral-700 dark:text-neutral-200" />}
+        icon={<LogOut size={15} color="#FAFAFA" />}
         onPress={() => setConfirmSignOut(true)}
       >
         Sign out
@@ -237,19 +241,17 @@ function PrefRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <View className="flex-row items-center gap-3 border-t border-surface-border/60 px-3 py-2.5 dark:border-dsurface-border/60">
+    <View className="flex-row items-center gap-3 border-t border-border px-4 py-3.5">
       <View className="flex-1">
-        <AppText variant="body" className="font-semibold">
-          {label}
-        </AppText>
+        <AppText variant="subheading">{label}</AppText>
         <Muted className="text-2xs">{hint}</Muted>
       </View>
       <Switch
         value={value}
         disabled={disabled}
         onValueChange={onChange}
-        trackColor={{ true: '#059669', false: '#d6d3d1' }}
-        thumbColor="#ffffff"
+        trackColor={{ true: '#F7A5A5', false: '#27272A' }}
+        thumbColor="#FAFAFA"
       />
     </View>
   );
@@ -270,7 +272,7 @@ function ReminderTimeRow({
   const dirty = draft !== time;
 
   return (
-    <View className="flex-row items-end gap-2 border-t border-surface-border/60 px-3 py-2.5 dark:border-dsurface-border/60">
+    <View className="flex-row items-end gap-2 border-t border-border px-4 py-3">
       <View className="flex-1">
         <Input
           label="Remind me at"
@@ -289,7 +291,7 @@ function ReminderTimeRow({
         variant={dirty && valid ? 'primary' : 'secondary'}
         disabled={!dirty || !valid || saving}
         loading={saving}
-        icon={dirty && valid ? <Check size={15} color="#fff" /> : undefined}
+        icon={dirty && valid ? <Check size={14} color="#1A1A1C" /> : undefined}
         onPress={() => onSave(draft)}
         className="mb-1"
       >
@@ -357,7 +359,7 @@ function NameEditor({
             disabled={saving}
             onPress={() => setDraft(initial)}
             className="flex-1"
-            icon={<X size={15} className="text-neutral-700 dark:text-neutral-200" />}
+            icon={<X size={14} color="#FAFAFA" />}
           >
             Cancel
           </Button>
@@ -373,20 +375,26 @@ function NavRow({
   label,
   value,
   onPress,
+  last = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value?: string;
   onPress: () => void;
+  last?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-xl px-3 py-3 active:bg-surface-sunken dark:active:bg-dsurface-sunken"
+      className={
+        last
+          ? 'flex-row items-center gap-3 px-4 py-3.5 active:opacity-70'
+          : 'flex-row items-center gap-3 border-b border-border px-4 py-3.5 active:opacity-70'
+      }
     >
       {icon}
-      <AppText variant="body" className="flex-1 font-semibold">
+      <AppText variant="subheading" className="flex-1">
         {label}
       </AppText>
       {value ? (
@@ -394,7 +402,7 @@ function NavRow({
           {value}
         </Muted>
       ) : null}
-      <ChevronRight size={16} className="text-surface-muted dark:text-dsurface-muted" />
+      <ChevronRight size={15} color="#52525B" />
     </Pressable>
   );
 }
