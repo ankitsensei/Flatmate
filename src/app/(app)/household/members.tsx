@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
 import { Confirm, Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
@@ -109,9 +110,10 @@ export default function MembersScreen() {
         />
       ) : (
         <Card className="overflow-hidden p-0">
-          {members.map((member) => {
+          {members.map((member, index) => {
             const isSelf = member.user_id === viewerId;
             const tappable = isAdmin && !isSelf;
+            const last = index === members.length - 1;
             return (
               <Pressable
                 key={member.user_id}
@@ -119,11 +121,11 @@ export default function MembersScreen() {
                 onPress={() => setSelected(member)}
                 accessibilityRole={tappable ? 'button' : 'text'}
                 accessibilityLabel={tappable ? `Manage ${member.profile.full_name}` : undefined}
-                className={
-                  tappable
-                    ? 'flex-row items-center gap-3 border-b border-border px-4 py-3.5 active:opacity-70'
-                    : 'flex-row items-center gap-3 border-b border-border px-4 py-3.5'
-                }
+                className={cn(
+                  'flex-row items-center gap-3 px-4 py-3.5',
+                  !last && 'border-b border-border',
+                  tappable && 'active:opacity-70',
+                )}
               >
                 <Avatar
                   name={member.profile.full_name || 'Someone'}

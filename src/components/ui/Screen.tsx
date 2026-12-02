@@ -65,7 +65,7 @@ export function Screen({
               </AppText>
             ) : null}
             {title ? (
-              <AppText variant="title" numberOfLines={1}>
+              <AppText variant="title" numberOfLines={2}>
                 {title}
               </AppText>
             ) : null}

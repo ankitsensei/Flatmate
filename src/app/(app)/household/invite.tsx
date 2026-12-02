@@ -7,6 +7,7 @@ import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { cn } from '@/components/ui/cn';
 import { Segmented } from '@/components/ui/Segmented';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
@@ -240,8 +241,14 @@ export default function InviteScreen() {
             />
           ) : (
             <Card className="overflow-hidden p-0">
-              {rows.map((row) => (
-                <View key={row.id} className="flex-row items-center gap-3 border-b border-border px-4 py-3.5">
+              {rows.map((row, index) => (
+                <View
+                  key={row.id}
+                  className={cn(
+                    'flex-row items-center gap-3 px-4 py-3.5',
+                    index < rows.length - 1 && 'border-b border-border',
+                  )}
+                >
                   <View className="flex-1 gap-0.5">
                     <AppText variant="mono" className="tracking-widest text-primary">
                       {row.code}

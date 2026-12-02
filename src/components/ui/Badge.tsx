@@ -8,12 +8,12 @@ import { cn } from '@/components/ui/cn';
  */
 type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'primary';
 
-const TONES: Record<Tone, string> = {
-  success: 'bg-success/10 text-success',
-  warning: 'bg-accent/10 text-accent',
-  danger: 'bg-error/10 text-error',
-  neutral: 'bg-surface-alt text-on-surface-variant',
-  primary: 'bg-primary/10 text-primary',
+const TONES: Record<Tone, { bg: string; text: string }> = {
+  success: { bg: 'bg-success/10', text: 'text-success' },
+  warning: { bg: 'bg-accent/10', text: 'text-accent' },
+  danger: { bg: 'bg-error/10', text: 'text-error' },
+  neutral: { bg: 'bg-surface-alt', text: 'text-on-surface-variant' },
+  primary: { bg: 'bg-primary/10', text: 'text-primary' },
 };
 
 export function Badge({
@@ -29,12 +29,14 @@ export function Badge({
     <View
       className={cn(
         'flex-row items-center gap-1 self-start rounded-sm px-2 py-1',
-        TONES[tone],
+        TONES[tone].bg,
         className,
       )}
     >
       {typeof children === 'string' ? (
-        <Text className="font-label text-3xs uppercase tracking-[1px]">{children}</Text>
+        <Text className={cn('font-label text-3xs uppercase tracking-[1px]', TONES[tone].text)}>
+          {children}
+        </Text>
       ) : (
         children
       )}
