@@ -160,7 +160,10 @@ export type NotificationPrefs = {
 type MemberStat = {
   user_id: string;
   name: string;
+  /** Completions where this member is the recorded performer. */
   led: number;
+  /** Completions this member took part in, performer or contributor. */
+  participations: number;
   fair_share: number;
   /** Server-computed fair share (credits shared completions correctly). */
   share_pct: number;

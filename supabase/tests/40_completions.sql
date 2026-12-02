@@ -114,6 +114,16 @@ begin
     (select count(*) from public.task_completions where task_id = v_grocery)::int, 1,
     'the on-demand completion is stored');
 
+  -- The completion row is written before its contributors, so the activity
+  -- trigger that runs on the completion insert initially names only the
+  -- performer. The contributor trigger must rewrite it with everyone.
+  perform public.assert_eq(
+    (select summary from public.activity_logs
+      where household_id = v_h and action = 'task_completed' and entity_id = v_grocery
+      order by created_at desc limit 1),
+    'Adarsh & Anmol completed "Buy groceries"',
+    'the activity feed names every participant, not just the performer');
+
   -- ── corrections keep an audit trail ────────────────────────────────────────
   v_result := public.undo_completion(v_completion_id, 'wrong person');
   perform public.assert_true((v_result ->> 'void')::boolean, 'a completion can be corrected');

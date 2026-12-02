@@ -1816,6 +1816,7 @@ begin
       select m.user_id,
              coalesce(nullif(p.full_name, ''), 'Member') as name,
              coalesce(led.n, 0)                            as led,
+             coalesce(fair.participations, 0)              as participations,
              round(coalesce(fair.pts, 0), 2)               as fair_share,
              case when fair_total.total > 0
                   then round((100 * coalesce(fair.pts, 0) / fair_total.total)::numeric, 1)
@@ -1960,6 +1961,91 @@ $$;
 create trigger t_activity_completion
   after insert on public.task_completions
   for each row execute function public.on_completion_inserted();
+
+-- ── activity: name every participant, not just the performer ───────────────
+-- `on_completion_inserted` runs when the completion row is inserted, before
+-- complete_task() has added the contributors. This trigger runs after each
+-- contributor row and rewrites the same activity entry with the full group:
+--   "Adarsh completed "Breakfast""  →  "Adarsh & Anmol completed "Breakfast""
+create or replace function public.on_completion_contributor_inserted()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_summary text;
+  v_title text;
+begin
+  select t.title into v_title
+  from public.task_completions c
+  join public.tasks t on t.id = c.task_id
+  where c.id = new.completion_id;
+
+  select string_agg(
+           coalesce(nullif(p.full_name, ''), 'Someone'),
+           ' & ' order by d.ord, d.at
+         )
+  into v_summary
+  from (
+    select c.performed_by as user_id, 0 as ord, null::timestamptz as at
+    from public.task_completions c
+    where c.id = new.completion_id
+    union all
+    select tc.user_id, 1, tc.created_at
+    from public.task_completion_contributors tc
+    where tc.completion_id = new.completion_id
+  ) d
+  join public.profiles p on p.id = d.user_id;
+
+  if v_summary is null then
+    return new;
+  end if;
+
+  update public.activity_logs
+  set summary = v_summary || ' completed "' || coalesce(v_title, 'a task') || '"'
+  where action = 'task_completed'
+    and payload ->> 'completion_id' = new.completion_id::text;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists t_activity_completion_contributor
+  on public.task_completion_contributors;
+create trigger t_activity_completion_contributor
+  after insert on public.task_completion_contributors
+  for each row execute function public.on_completion_contributor_inserted();
+
+-- ── backfill activity entries recorded before this migration ────────────────
+-- The trigger only fixes new completions. Anything recorded earlier still
+-- names the performer alone, so rewrite those summaries once. Idempotent:
+-- rows already showing the full group are left untouched.
+update public.activity_logs a
+set summary = x.summary
+from (
+  select c.id as completion_id,
+         string_agg(
+           coalesce(nullif(p.full_name, ''), 'Someone'),
+           ' & ' order by d.ord, d.at
+         ) || ' completed "' || coalesce(t.title, 'a task') || '"' as summary
+  from public.task_completions c
+  join public.tasks t on t.id = c.task_id
+  join (
+    select c2.id as completion_id, c2.performed_by as user_id,
+           0 as ord, null::timestamptz as at
+    from public.task_completions c2
+    union all
+    select tc.completion_id, tc.user_id, 1, tc.created_at
+    from public.task_completion_contributors tc
+  ) d on d.completion_id = c.id
+  join public.profiles p on p.id = d.user_id
+  group by c.id, t.title
+) x
+where a.action = 'task_completed'
+  and a.payload ->> 'completion_id' = x.completion_id::text
+  and a.summary is distinct from x.summary;
+
 
 -- Membership changes are logged by the SECURITY DEFINER functions that perform
 -- them (create_household / join_household / remove_member), so the activity

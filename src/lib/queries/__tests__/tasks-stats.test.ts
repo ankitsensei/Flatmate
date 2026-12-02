@@ -14,7 +14,7 @@ const realPayload = {
   range: { from: '2026-11-01', to: '2026-11-30', today: '2026-11-30' },
   totals: { completions: 12, today: 2, due_today: 3, overdue: 1, this_week: 12, this_month: 40 },
   by_member: [
-    { user_id: '11111111-1111-1111-1111-111111111111', name: 'Ankit', led: 7, fair_share: 6.5, share_pct: 58.3 },
+    { user_id: '11111111-1111-1111-1111-111111111111', name: 'Ankit', led: 7, participations: 9, fair_share: 6.5, share_pct: 58.3 },
   ],
   by_task: [
     { task_id: 'task-1', title: 'Dishes', completions: 8, last_date: '2026-11-30', last_by: 'Ankit' },
@@ -31,6 +31,8 @@ describe('normalizeStats', () => {
     expect(stats).not.toBeNull();
     expect(stats!.totals.completions).toBe(12);
     expect(stats!.by_member[0]!.name).toBe('Ankit');
+    expect(stats!.by_member[0]!.led).toBe(7);
+    expect(stats!.by_member[0]!.participations).toBe(9);
     expect(stats!.trend).toHaveLength(2);
     expect(stats!.range.from).toBe('2026-11-01');
   });
@@ -77,7 +79,12 @@ describe('normalizeStats', () => {
     );
 
     expect(stats).not.toBeNull();
-    expect(stats!.by_member[0]).toMatchObject({ name: 'Someone', led: 0, share_pct: 0 });
+    expect(stats!.by_member[0]).toMatchObject({
+      name: 'Someone',
+      led: 0,
+      participations: 0,
+      share_pct: 0,
+    });
     expect(stats!.by_task).toHaveLength(0);
     // a missing server range falls back to the range we asked for
     expect(stats!.range).toEqual(FALLBACK);

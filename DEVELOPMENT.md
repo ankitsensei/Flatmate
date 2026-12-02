@@ -57,6 +57,7 @@ runs on Supabase (Supabase is PostgreSQL).
 | `00006_activity.sql` | activity feed + `household_stats` (fair-share statistics) |
 | `00007_rls.sql` | row-level security on every table |
 | `00008_cover_and_swap.sql` | `assignment_covers` audit table, `cover_assignment`, `swap_assignment_members` |
+| `00009_shared_completion_visibility.sql` | activity summaries name every participant; `household_stats` exposes `participations` |
 
 **Key architectural decisions (explained simply)**
 
@@ -195,12 +196,27 @@ runs on Supabase (Supabase is PostgreSQL).
   multi-select: add or remove people before confirming. It is optional —
   clearing the list credits whoever confirms.
 - The selection is written as one `performed_by` plus the rest in
-  `task_completion_contributors`; `household_stats` already splits the point
-  evenly, so Breakfast done by Adarsh + Anmol counts **0.5 each**.
+  `task_completion_contributors`; `household_stats` splits the point evenly,
+  so Breakfast done by Adarsh + Anmol counts **0.5 each**.
 - On shared tasks the detail screen now reads contributors as co-doers
   ("Done by Adarsh & Anmol"), not as helpers. Other schedules keep the
   single performer + optional "Who helped?" step.
-- Pinned by `src/components/task/__tests__/complete-sheet.test.tsx`.
+- **Activity + Stats now read every participant (2 Dec 2026).** The
+  completion row is inserted before its contributors, so the old activity
+  trigger recorded only the performer ("Adarsh completed Breakfast"). A
+  second trigger (`on_completion_contributor_inserted`) rewrites the entry
+  after each contributor arrives, and the migration backfills entries that
+  were recorded earlier. `household_stats` now also returns
+  `participations` (performer **or** contributor) next to `led`, and the
+  Stats leaderboard counts that — so Anmol is credited for a shared chore
+  even when Adarsh was the recorded performer.
+- Migration `00009_shared_completion_visibility.sql`; already applied to the
+  cloud project on 2 Dec 2026 with `supabase/REPAIR_shared_completion.sql`.
+  The feed for the existing Breakfast now reads
+  `Adarsh & Anmol completed "Breakfast"`.
+- Pinned by `src/components/task/__tests__/complete-sheet.test.tsx`,
+  the Stats fixtures, and SQL assertions in
+  `supabase/tests/40_completions.sql` / `50_stats.sql`.
 
 ---
 
@@ -302,7 +318,7 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
 
 Notes:
 
-- This file is `00001 → 00007` concatenated in order, byte-for-byte, plus a
+- This file is `00001 → 00009` concatenated in order, byte-for-byte, plus a
   guard that **stops a second run** before it can damage anything. So it is
   safe to paste once and re-paste only if the first run failed midway.
 - Verified locally: applied to a fresh empty database, the full 106-assertion
@@ -325,6 +341,7 @@ Notes:
    | 6 | `00006_activity.sql` | activity feed + `household_stats` |
    | 7 | `00007_rls.sql` | row-level security on every table |
    | 8 | `00008_cover_and_swap.sql` | `assignment_covers` audit table + `cover_assignment` / `swap_assignment_members` |
+   | 9 | `00009_shared_completion_visibility.sql` | activity summaries + `participations` in `household_stats` |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -403,10 +420,31 @@ It is safe to re-run (only `create … if not exists` / `create or replace`),
 and it also installs the version of `materialize_assignments` that never
 deletes an occurrence carrying a recorded cover.
 
+### If a shared chore shows only one person (Activity / Stats)
+
+Migration `00009_shared_completion_visibility.sql` fixes two read surfaces
+that ignored contributors: the activity summary named only the recorded
+performer, and the Stats leaderboard counted only completions a member *led*.
+A project set up before it needs the repair once:
+
+1. Open **SQL Editor** in the Supabase dashboard.
+2. Open **`supabase/REPAIR_shared_completion.sql`** in this repo, select all of
+   it, paste it into the editor.
+3. Click **Run**. Supabase may warn that the query contains a destructive
+   operation (it replaces a trigger); click **Run query** to continue.
+4. Wait for *"Success. No rows returned"*.
+5. Open **Activity** — a shared chore should read like
+   `Adarsh & Anmol completed "Breakfast"`. Open **Stats** — both people should
+   show a `done` count for it.
+
+It is safe to re-run, and it backfills activity entries recorded before the
+fix. **This project was repaired on 2 Dec 2026**; the existing Breakfast
+completion now names both people.
+
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
-all eight files from this machine with `psql` and re-verify every table for
+all nine files from this machine with `psql` and re-verify every table for
 you. Rotate the password afterwards if you prefer.
 
 ### Option C — Supabase CLI
@@ -519,6 +557,10 @@ environment variables.
 3. **[x] Done** — *Confirm email* turned **off** (2 Dec 2026). Sign-up now
    returns a session immediately and never touches the built-in mailer's
    hourly limit; the 429 is also mapped to a readable message in the app.
-4. Push notifications need a real device + a development build (Expo Go has
+4. **[x] Done** — `supabase/REPAIR_shared_completion.sql` applied (2 Dec
+   2026). The live activity entry for Breakfast now reads
+   `Adarsh & Anmol completed "Breakfast"`, and `household_stats` returns
+   `participations` so both people appear in the Stats leaderboard.
+5. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
-5. EAS build/submission credentials when you ship (steps will be provided).
+6. EAS build/submission credentials when you ship (steps will be provided).

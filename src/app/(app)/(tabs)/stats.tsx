@@ -78,7 +78,9 @@ export default function StatsScreen() {
 }
 
 function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate }) {
-  const maxMember = Math.max(1, ...stats.by_member.map((m) => m.led));
+  // Count every completion a member took part in, not just the ones they
+  // were the recorded performer for — shared chores are credited to all.
+  const maxMember = Math.max(1, ...stats.by_member.map((m) => m.participations));
   const maxTask = Math.max(1, ...stats.by_task.map((t) => t.completions));
   const maxTrend = Math.max(1, ...stats.trend.map((t) => t.completions));
 
@@ -145,13 +147,15 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
                     {member.name || 'Someone'}
                   </AppText>
                   <AppText variant="mono" className="text-2xs text-on-surface-variant">
-                    {member.led} done · {member.share_pct}%
+                    {member.participations} done · {member.share_pct}%
                   </AppText>
                 </View>
                 <View className="h-1.5 w-full overflow-hidden rounded-full bg-surface-alt">
                   <View
                     className="h-full rounded-full bg-secondary"
-                    style={{ width: `${Math.max(2, Math.round((member.led / maxMember) * 100))}%` }}
+                    style={{
+                      width: `${Math.max(2, Math.round((member.participations / maxMember) * 100))}%`,
+                    }}
                   />
                 </View>
               </View>

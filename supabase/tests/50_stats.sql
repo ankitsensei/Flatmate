@@ -134,6 +134,8 @@ begin
                where m ->> 'user_id' = v_ankit::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Ankit led exactly one completion');
+  perform public.assert_eq((v_member ->> 'participations')::int, 1,
+    'Ankit took part in exactly one completion');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 1.0,
     'Ankit''s fair share is 1.0');
 
@@ -141,6 +143,8 @@ begin
                where m ->> 'user_id' = v_adarsh::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Adarsh led exactly one completion');
+  perform public.assert_eq((v_member ->> 'participations')::int, 1,
+    'Adarsh took part in exactly one completion');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 0.5,
     'Adarsh''s shared completion is worth 0.5, not 1.0');
 
@@ -148,6 +152,8 @@ begin
                where m ->> 'user_id' = v_anmol::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Anmol led exactly one completion');
+  perform public.assert_eq((v_member ->> 'participations')::int, 2,
+    'Anmol counts his own completion and the shared one he helped with');
   perform public.assert_eq((v_member ->> 'fair_share')::numeric, 1.5,
     'Anmol gets 1.0 for his own work plus 0.5 for helping Adarsh');
 
@@ -155,6 +161,8 @@ begin
                where m ->> 'user_id' = v_ashish::text limit 1);
   perform public.assert_eq((v_member ->> 'led')::int, 1,
     'Ashish led exactly one completion');
+  perform public.assert_eq((v_member ->> 'participations')::int, 1,
+    'Ashish took part in exactly one completion');
   perform public.assert_eq((v_member ->> 'share_pct')::numeric, 25.0,
     'contributions add up to 100% across the household');
 

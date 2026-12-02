@@ -90,10 +90,14 @@ export default function ActivityScreen() {
               <Card className="overflow-hidden p-0">
                 {group.items.map((item, index) => {
                   const actor = item.actor_id ? memberNames.get(item.actor_id) : undefined;
-                  // Completion summaries already carry the name ("Ankit
-                  // completed …"); the other actions do not, so add it.
+                  // Completion summaries already carry the names ("Adarsh &
+                  // Anmol completed …"); the other actions do not, so add the
+                  // actor. Never prefix a completion: the confirmer may not be
+                  // one of the people being credited.
                   const text =
-                    actor && !item.summary.includes(actor)
+                    actor &&
+                    item.action !== 'task_completed' &&
+                    !item.summary.includes(actor)
                       ? `${actor} ${item.summary}`
                       : item.summary;
 

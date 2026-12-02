@@ -28,8 +28,10 @@ const realPayload = {
   range: { from: daysAgo(6), to: daysAgo(0), today: daysAgo(0) },
   totals: { completions: 12, today: 2, due_today: 3, overdue: 1, this_week: 12, this_month: 40 },
   by_member: [
-    { user_id: '22222222-2222-2222-2222-222222222222', name: 'Adarsh', led: 7, fair_share: 6.5, share_pct: 58.3 },
-    { user_id: '11111111-1111-1111-1111-111111111111', name: 'Ankit', led: 5, fair_share: 5.5, share_pct: 41.7 },
+    // `participations` is higher than `led`: Adarsh was a contributor on one
+    // shared chore, so the leaderboard must count that completion too.
+    { user_id: '22222222-2222-2222-2222-222222222222', name: 'Adarsh', led: 6, participations: 7, fair_share: 6.5, share_pct: 58.3 },
+    { user_id: '11111111-1111-1111-1111-111111111111', name: 'Ankit', led: 5, participations: 5, fair_share: 5.5, share_pct: 41.7 },
   ],
   by_task: [
     { task_id: 'task-1', title: 'Dishes', completions: 8, last_date: daysAgo(0), last_by: 'Adarsh' },
@@ -85,6 +87,7 @@ describe('StatsScreen', () => {
     expect(screen.getByText('Adarsh')).toBeTruthy();
     expect(screen.getByText('Ankit')).toBeTruthy();
     expect(screen.getByText('7 done · 58.3%')).toBeTruthy();
+    expect(screen.getByText('5 done · 41.7%')).toBeTruthy();
     // busiest chores
     expect(screen.getByText('Dishes')).toBeTruthy();
     expect(screen.getByText('8×')).toBeTruthy();
@@ -97,7 +100,7 @@ describe('StatsScreen', () => {
       queryResult({
         ...realPayload,
         totals: { completions: 0, today: 0, due_today: 0, overdue: 0, this_week: 0, this_month: 0 },
-        by_member: realPayload.by_member.map((m) => ({ ...m, led: 0, fair_share: 0, share_pct: 0 })),
+        by_member: realPayload.by_member.map((m) => ({ ...m, led: 0, participations: 0, fair_share: 0, share_pct: 0 })),
         by_task: [],
         trend: realPayload.trend.map((t) => ({ ...t, completions: 0 })),
       }),

@@ -407,12 +407,14 @@ export function normalizeStats(
     const m = raw as Record<string, unknown>;
     if (typeof m.user_id !== 'string') return [];
     const led = asFiniteNumber(m.led) ?? 0;
+    const participations = asFiniteNumber(m.participations) ?? led;
     const sharePct = asFiniteNumber(m.share_pct) ?? 0;
     const fairShare = asFiniteNumber(m.fair_share) ?? 0;
     return [{
       user_id: m.user_id,
       name: typeof m.name === 'string' && m.name ? m.name : 'Someone',
       led,
+      participations,
       fair_share: fairShare,
       share_pct: sharePct,
     }];
