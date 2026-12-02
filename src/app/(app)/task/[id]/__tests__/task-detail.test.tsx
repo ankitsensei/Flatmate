@@ -210,6 +210,8 @@ describe('TaskDetailScreen', () => {
     await render(<TaskDetailScreen />);
 
     expect(await screen.findByText('Breakfast')).toBeTruthy();
+    // Shared chores credit every selected person as a doer.
+    expect(screen.getByText('Ankit & Ashish')).toBeTruthy();
     expect(screen.getByText('Undo last completion')).toBeTruthy();
     expect(screen.getByText('History')).toBeTruthy();
   });

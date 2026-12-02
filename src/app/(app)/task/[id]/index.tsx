@@ -297,6 +297,13 @@ export default function TaskDetailScreen() {
       .filter(Boolean)
       .join(' · ');
 
+    const sharedTask = task.schedule_type === 'daily_shared';
+    // On a shared task everyone selected at completion time took part, so
+    // contributors read as co-doers rather than "helpers".
+    const latestDoerNames = latest
+      ? memberNames(members, [latest.performed_by, ...latest.contributors])
+      : [];
+
     const hero = latest ? (
       <Card style={AURA} className="gap-3 border-primary/30 bg-primary/10 p-4">
         <AppText variant="label" className="text-primary">
@@ -310,8 +317,10 @@ export default function TaskDetailScreen() {
             size={44}
           />
           <View className="flex-1 gap-0.5">
-            <AppText variant="heading" numberOfLines={1}>
-              {memberName(members, latest.performed_by)}
+            <AppText variant="heading" numberOfLines={2}>
+              {sharedTask
+                ? joinNames(latestDoerNames)
+                : memberName(members, latest.performed_by)}
             </AppText>
             <Muted className="text-2xs">{formatDateFull(latest.completion_date)}</Muted>
           </View>
@@ -323,7 +332,7 @@ export default function TaskDetailScreen() {
             Assigned to {memberNames(members, latest.assigned_to).join(', ')}
           </Muted>
         ) : null}
-        {helpersOf(members, latest).length > 0 ? (
+        {!sharedTask && helpersOf(members, latest).length > 0 ? (
           <Muted className="text-2xs">With {helpersOf(members, latest).join(', ')}</Muted>
         ) : null}
         {latest.notes ? (
@@ -519,6 +528,7 @@ export default function TaskDetailScreen() {
                 completion={completion}
                 members={members}
                 last={index === historyRows.length - 1}
+                shared={task.schedule_type === 'daily_shared'}
               />
             ))}
           </Card>
@@ -844,10 +854,13 @@ function HistoryRow({
   completion,
   members,
   last = false,
+  shared = false,
 }: {
   completion: CompletionWithRelations;
   members: Member[];
   last?: boolean;
+  /** Shared chores credit every selected person as a doer, not a helper. */
+  shared?: boolean;
 }) {
   const corrected = !!completion.corrects || !!completion.corrected_at;
 
@@ -864,7 +877,10 @@ function HistoryRow({
       </View>
 
       <Muted className="text-2xs">
-        Done by {memberName(members, completion.performed_by)}
+        Done by{' '}
+        {shared
+          ? joinNames(doerNames(members, completion))
+          : memberName(members, completion.performed_by)}
         {completion.completed_by !== completion.performed_by
           ? ` · recorded by ${memberName(members, completion.completed_by)}`
           : ''}
@@ -876,7 +892,7 @@ function HistoryRow({
         </Muted>
       ) : null}
 
-      {helpersOf(members, completion).length > 0 ? (
+      {!shared && helpersOf(members, completion).length > 0 ? (
         <Muted className="text-2xs">
           With {helpersOf(members, completion).join(', ')}
         </Muted>
@@ -901,6 +917,19 @@ function memberName(members: Member[], userId: string | null | undefined): strin
 
 function memberNames(members: Member[], ids: string[]): string[] {
   return Array.from(new Set(ids)).map((id) => memberName(members, id));
+}
+
+/** Everyone who took part in a completion, performer first. */
+function doerNames(members: Member[], completion: CompletionWithRelations): string[] {
+  return memberNames(members, [completion.performed_by, ...completion.contributors]);
+}
+
+/** "Adarsh", "Adarsh & Anmol", "Adarsh, Anmol & Ankit". */
+function joinNames(names: string[]): string {
+  if (names.length === 0) return 'Unknown';
+  if (names.length === 1) return names[0] ?? 'Unknown';
+  if (names.length === 2) return `${names[0]} & ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
 }
 
 /** Contributors of a completion, minus the person who performed it. */

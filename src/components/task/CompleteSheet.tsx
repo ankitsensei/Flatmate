@@ -66,9 +66,25 @@ export function CompleteSheet({
   const completeMutation = useCompleteTask();
   const { refresh } = useOfflineQueue();
 
+  // "Shared daily" chores belong to a group, so everyone on today's
+  // assignment is presumed to have taken part. The list is a multi-select:
+  // tap to add or remove people, and clearing it is allowed (the person
+  // confirming then gets the credit).
+  const isShared = scheduleType === 'daily_shared';
+
   const defaultPerformer = rotationMemberId ?? currentUserId;
   const [performedBy, setPerformedBy] = useState(defaultPerformer);
   const [helpers, setHelpers] = useState<string[]>([]);
+  // Only members still in the flat can be picked; a stale assignment id
+  // (someone left) must not make the chip list and the payload disagree.
+  const assignedMemberIds = isShared
+    ? (assignedTo ?? []).filter((id) =>
+        members.some((member) => member.user_id === id),
+      )
+    : [];
+  const [sharedDoers, setSharedDoers] = useState<string[]>(() =>
+    assignedMemberIds.length > 0 ? assignedMemberIds : [currentUserId],
+  );
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
@@ -83,6 +99,25 @@ export function CompleteSheet({
     );
   };
 
+  const toggleSharedDoer = (userId: string) => {
+    setSharedDoers((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
+  };
+
+  // The database records one performer plus any number of contributors, and
+  // `household_stats` splits the point fairly between all of them. For a
+  // shared task that means: prefer the person tapping (if they took part),
+  // otherwise the first person selected; everyone else becomes a contributor.
+  const performer = isShared
+    ? sharedDoers.includes(currentUserId)
+      ? currentUserId
+      : (sharedDoers[0] ?? currentUserId)
+    : performedBy;
+  const contributedBy = isShared
+    ? sharedDoers.filter((id) => id !== performer)
+    : helpers;
+
   const submit = async () => {
     setError(null);
 
@@ -91,8 +126,8 @@ export function CompleteSheet({
       taskId,
       assignmentId,
       completionDate,
-      performedBy,
-      contributedBy: helpers,
+      performedBy: performer,
+      contributedBy,
       notes: notes.trim() ? notes.trim() : null,
       idempotencyKey: idempotencyKey.current,
     };
@@ -190,20 +225,28 @@ export function CompleteSheet({
       {/* Who actually did it */}
       <View className="gap-2">
         <View className="flex-row items-center gap-1.5">
-          <User size={13} color="#A1A1AA" />
+          {isShared ? (
+            <Users size={13} color="#A1A1AA" />
+          ) : (
+            <User size={13} color="#A1A1AA" />
+          )}
           <AppText variant="label" className="text-on-surface-variant">
-            Who did it?
+            {isShared ? 'Who did it? (optional)' : 'Who did it?'}
           </AppText>
         </View>
         <View className="flex-row flex-wrap gap-2">
           {members.map((member) => {
-            const active = member.user_id === performedBy;
+            const active = isShared
+              ? sharedDoers.includes(member.user_id)
+              : member.user_id === performedBy;
             return (
               <Pressable
                 key={member.user_id}
-                onPress={() => setPerformedBy(member.user_id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
+                onPress={() =>
+                  isShared ? toggleSharedDoer(member.user_id) : setPerformedBy(member.user_id)
+                }
+                accessibilityRole={isShared ? 'checkbox' : 'button'}
+                accessibilityState={isShared ? { checked: active } : { selected: active }}
                 className={cn(
                   'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
                   active
@@ -211,6 +254,7 @@ export function CompleteSheet({
                     : 'border-border bg-surface',
                 )}
               >
+                {isShared && active ? <Check size={13} color="#F7A5A5" /> : null}
                 <Avatar name={member.profile.full_name} uri={member.profile.avatar_url} size={22} />
                 <AppText
                   variant="caption"
@@ -222,49 +266,60 @@ export function CompleteSheet({
             );
           })}
         </View>
+        {isShared ? (
+          <Muted className="text-2xs">
+            {assignedMemberIds.length > 0
+              ? "Everyone on today's assignment is selected by default."
+              : 'The person confirming is selected by default.'}{' '}
+            Tap to add or remove people — everyone selected shares the credit. Leave it
+            empty to credit whoever confirms.
+          </Muted>
+        ) : null}
       </View>
 
-      {/* Who helped */}
-      <View className="gap-2">
-        <View className="flex-row items-center gap-1.5">
-          <Users size={13} color="#A1A1AA" />
-          <AppText variant="label" className="text-on-surface-variant">
-            Who helped? (optional)
-          </AppText>
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          {members
-            .filter((m) => m.user_id !== performedBy)
-            .map((member) => {
-              const active = helpers.includes(member.user_id);
-              return (
-                <Pressable
-                  key={member.user_id}
-                  onPress={() => toggleHelper(member.user_id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: active }}
-                  className={cn(
-                    'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
-                    active
-                      ? 'border-success/50 bg-success/10'
-                      : 'border-border bg-surface',
-                  )}
-                >
-                  {active ? <Check size={13} color="#4ADE80" /> : null}
-                  <AppText
-                    variant="caption"
-                    className={active ? 'font-label text-success' : 'text-on-surface-variant'}
+      {/* Who helped (shared tasks already list everyone above) */}
+      {!isShared ? (
+        <View className="gap-2">
+          <View className="flex-row items-center gap-1.5">
+            <Users size={13} color="#A1A1AA" />
+            <AppText variant="label" className="text-on-surface-variant">
+              Who helped? (optional)
+            </AppText>
+          </View>
+          <View className="flex-row flex-wrap gap-2">
+            {members
+              .filter((m) => m.user_id !== performedBy)
+              .map((member) => {
+                const active = helpers.includes(member.user_id);
+                return (
+                  <Pressable
+                    key={member.user_id}
+                    onPress={() => toggleHelper(member.user_id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: active }}
+                    className={cn(
+                      'flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-80',
+                      active
+                        ? 'border-success/50 bg-success/10'
+                        : 'border-border bg-surface',
+                    )}
                   >
-                    {member.profile.full_name}
-                  </AppText>
-                </Pressable>
-              );
-            })}
+                    {active ? <Check size={13} color="#4ADE80" /> : null}
+                    <AppText
+                      variant="caption"
+                      className={active ? 'font-label text-success' : 'text-on-surface-variant'}
+                    >
+                      {member.profile.full_name}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+          </View>
+          <Muted className="text-2xs">
+            Shared chores are split fairly between everyone who took part.
+          </Muted>
         </View>
-        <Muted className="text-2xs">
-          Shared chores are split fairly between everyone who took part.
-        </Muted>
-      </View>
+      ) : null}
 
       <Input
         label="Note (optional)"

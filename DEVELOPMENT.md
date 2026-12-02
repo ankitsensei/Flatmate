@@ -188,6 +188,20 @@ runs on Supabase (Supabase is PostgreSQL).
     "Give the task a name" error.
   - Date tiles show `2 Dec 2026` instead of raw ISO dates.
 
+**Shared daily completion (2 Dec 2026)**
+
+- A "Shared daily" chore belongs to a group, so the completion sheet now
+  pre-selects **everyone on today's assignment** and makes "Who did it?" a
+  multi-select: add or remove people before confirming. It is optional —
+  clearing the list credits whoever confirms.
+- The selection is written as one `performed_by` plus the rest in
+  `task_completion_contributors`; `household_stats` already splits the point
+  evenly, so Breakfast done by Adarsh + Anmol counts **0.5 each**.
+- On shared tasks the detail screen now reads contributors as co-doers
+  ("Done by Adarsh & Anmol"), not as helpers. Other schedules keep the
+  single performer + optional "Who helped?" step.
+- Pinned by `src/components/task/__tests__/complete-sheet.test.tsx`.
+
 ---
 
 ## Design system — Midnight Categorical Dashboard
