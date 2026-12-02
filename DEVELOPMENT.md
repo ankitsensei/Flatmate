@@ -391,6 +391,19 @@ download link you can send to anyone on Android.
 1. Log in to Expo (free account): `npx eas-cli@latest login`.
 2. The project is already linked (`extra.eas.projectId` in `app.json`).
 
+### Latest build (2 Dec 2026)
+
+- **APK:** https://expo.dev/artifacts/eas/3L9nZRAsPE6aZCBpLRL6Mtl-1Kp7KTQTsjd938MgzZE.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/9fe0218b-d1b1-4159-92c1-7041d02fb504
+- versionName `1.0.0`, versionCode `9`, commit `4cf871b`, 104 MB
+- `com.flatmate.app`, minSdk 24 (Android 7.0+), targetSdk 36, signed
+  release build, arm64-v8a + armeabi-v7a + x86 + x86_64
+- Verified inside the APK: adaptive foreground + monochrome layers, the
+  green-on-black legacy icon, splash background `#0F0F11`, coral splash logo,
+  and the live Supabase URL `amxtratgdmowqzmyvktq.supabase.co`
+- One commit after this build (`1ef4c95`) only changes how zero-completion
+  days are drawn in the 30-day Stats chart; everything else matches `main`.
+
 ### Build the APK
 
 ```bash
