@@ -1,3 +1,4 @@
+import { Children, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
@@ -65,8 +66,24 @@ type ButtonProps = Omit<PressableProps, 'className'> & {
   /** Opt into the coral aura — focal actions only. */
   aura?: boolean;
   className?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
+
+/**
+ * True when every child is plain text.
+ *
+ * `Leave {flat.name}` compiles to `['Leave ', 'We4']`, not a single string.
+ * Wrapping only `typeof children === 'string'` left that array as a bare
+ * child of a View, which React Native rejects at runtime with
+ * "Text strings must be rendered within a <Text> component."
+ */
+function isPlainText(children: ReactNode): boolean {
+  const nodes = Children.toArray(children);
+  return (
+    nodes.length > 0 &&
+    nodes.every((node) => typeof node === 'string' || typeof node === 'number')
+  );
+}
 
 export function Button({
   variant = 'primary',
@@ -84,6 +101,7 @@ export function Button({
   const v = VARIANTS[variant];
   const s = SIZES[size];
   const isDisabled = disabled || loading;
+  const textOnlyLabel = isPlainText(children);
 
   return (
     <Pressable
@@ -111,7 +129,7 @@ export function Button({
       ) : (
         <View className="flex-row items-center justify-center gap-2">
           {icon}
-          {typeof children === 'string' ? (
+          {textOnlyLabel ? (
             <Text
               className={cn(
                 'font-label uppercase tracking-[1.2px] text-center',

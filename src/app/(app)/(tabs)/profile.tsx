@@ -15,6 +15,7 @@ import { Pressable, Switch, View } from 'react-native';
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { FlatSwitcher } from '@/components/household/FlatSwitcher';
 import { Input } from '@/components/ui/Input';
 import { Confirm } from '@/components/ui/Sheet';
 import { ListSkeleton } from '@/components/ui/Skeleton';
@@ -39,7 +40,7 @@ import { formatTime24 } from '@/lib/scheduling';
  */
 export default function ProfileScreen() {
   const { user, profile, signOut, updateProfile } = useAuth();
-  const { active, activeId } = useActiveHousehold();
+  const { active, activeId, households, select } = useActiveHousehold();
 
   const prefsQuery = useNotificationPrefs(user?.id, activeId);
   const updatePrefs = useUpdateNotificationPrefs();
@@ -174,8 +175,18 @@ export default function ProfileScreen() {
         ) : null}
       </Card>
 
+      {/* Every flat, plus ways to add another */}
+      <SectionTitle>Your flats</SectionTitle>
+      <FlatSwitcher
+        households={households}
+        activeId={activeId}
+        onSelect={(householdId) => void select(householdId)}
+        onJoin={() => router.push('/(app)/onboarding/join?from=profile')}
+        onCreate={() => router.push('/(app)/onboarding/create?from=profile')}
+      />
+
       {/* Flat management */}
-      <SectionTitle>Flat</SectionTitle>
+      <SectionTitle>Current flat</SectionTitle>
       <Card className="overflow-hidden p-0">
         <NavRow
           icon={<Settings size={17} color="#A1A1AA" />}

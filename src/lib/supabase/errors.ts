@@ -60,6 +60,10 @@ const MESSAGES: Record<string, string> = {
   // completions / rotation
   duplicate_completion: 'This was already marked done today.',
   already_completed: 'This was already marked done.',
+  completion_date_in_future: 'A task cannot be marked done in the future.',
+  completion_date_too_old: 'Completions can only be logged up to one year back.',
+  completion_time_in_future: 'The time you picked is in the future.',
+  completion_time_too_old: 'Completions can only be logged up to one year back.',
   not_completed: 'There is nothing to undo.',
   completion_not_found: 'That completion no longer exists.',
   use_complete_task: 'Use the complete button for this action.',

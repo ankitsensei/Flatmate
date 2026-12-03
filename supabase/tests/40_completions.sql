@@ -124,6 +124,55 @@ begin
     'Adarsh & Anmol completed "Buy groceries"',
     'the activity feed names every participant, not just the performer');
 
+  -- ── past completions carry the exact time they happened ────────────────────
+  v_result := public.complete_task(
+    v_grocery,
+    null,
+    public.test_today() - 10,
+    v_anmol,
+    null,
+    'backfilled',
+    'grocery-past',
+    ((public.test_today() - 10)::timestamp + time '18:30') at time zone 'Asia/Kolkata'
+  );
+  perform public.assert_true((v_result ->> 'duplicate')::boolean = false,
+                             'a completion can be backfilled ten days');
+
+  perform public.assert_true(
+    (select completion_date = public.test_today() - 10
+            and performed_at = ((public.test_today() - 10)::timestamp + time '18:30')
+                              at time zone 'Asia/Kolkata'
+       from public.task_completions
+      where household_id = v_h and idempotency_key = 'grocery-past'),
+    'the completion keeps both the day and the exact performed_at time');
+
+  perform public.assert_eq(
+    (select (a.payload ->> 'performed_at')::timestamptz
+       from public.activity_logs a
+       join public.task_completions c
+         on c.id = (a.payload ->> 'completion_id')::uuid
+      where a.household_id = v_h
+        and c.idempotency_key = 'grocery-past'),
+    ((public.test_today() - 10)::timestamp + time '18:30') at time zone 'Asia/Kolkata',
+    'the activity payload records when it was actually done');
+
+  begin
+    perform public.complete_task(
+      v_grocery,
+      null,
+      public.test_today(),
+      v_anmol,
+      null,
+      null,
+      'grocery-future',
+      now() + interval '2 days'
+    );
+    perform public.assert_true(false, 'a future performed_at must be rejected');
+  exception when others then
+    perform public.assert_true(sqlerrm = 'completion_time_in_future',
+                               'a future performed_at is rejected with a clear reason');
+  end;
+
   -- ── corrections keep an audit trail ────────────────────────────────────────
   v_result := public.undo_completion(v_completion_id, 'wrong person');
   perform public.assert_true((v_result ->> 'void')::boolean, 'a completion can be corrected');

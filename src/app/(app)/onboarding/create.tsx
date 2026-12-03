@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Globe } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -31,6 +31,8 @@ export default function CreateHouseholdScreen() {
   const { reload, select } = useActiveHousehold();
   const createHousehold = useCreateHousehold();
   const [formError, setFormError] = useState<string | null>(null);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromProfile = from === 'profile';
 
   const {
     control,
@@ -60,7 +62,11 @@ export default function CreateHouseholdScreen() {
   });
 
   return (
-    <AuthShell title="Name your flat" subtitle="You can invite people right after.">
+    <AuthShell
+      title="Name your flat"
+      subtitle="You can invite people right after."
+      showBack={fromProfile}
+    >
       <Controller
         control={control}
         name="name"
@@ -113,7 +119,11 @@ export default function CreateHouseholdScreen() {
         variant="secondary"
         fullWidth
         accessibilityLabel="I have an invite code"
-        onPress={() => router.replace('/(app)/onboarding/join')}
+        onPress={() =>
+          router.replace(
+            fromProfile ? '/(app)/onboarding/join?from=profile' : '/(app)/onboarding/join',
+          )
+        }
       >
         I have an invite code
       </Button>

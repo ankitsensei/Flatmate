@@ -119,6 +119,8 @@ export type Completion = {
   task_id: string;
   assignment_id: string | null;
   completion_date: IsoDate;
+  /** Exact date/time the flatmate says the chore was done. */
+  performed_at: string | null;
   assigned_to: string[];
   completed_by: string;
   performed_by: string;

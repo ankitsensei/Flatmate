@@ -22,6 +22,10 @@ export function useHouseholds(userId: string | null | undefined) {
         .select(
           'role, household:households(id, name, timezone, created_by, archived_at, created_at, updated_at)',
         )
+        // RLS lets a member see everyone else in the flat, so without this
+        // filter the query returns one row per flatmate and the switcher
+        // shows the same household several times.
+        .eq('user_id', userId!)
         .order('joined_at', { ascending: true });
 
       if (error) throw new Error(toUserMessage(error));

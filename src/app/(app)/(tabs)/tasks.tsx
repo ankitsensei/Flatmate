@@ -173,6 +173,7 @@ export default function TasksScreen() {
         rotation={rotation}
         members={members}
         currentUserId={user?.id ?? ''}
+        timezone={active?.timezone ?? 'UTC'}
         today={today}
         showDate={!!assignment}
         onCompleted={handleCompleted}

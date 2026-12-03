@@ -3,6 +3,7 @@ import { render, screen, userEvent, within } from '@testing-library/react-native
 import { CompleteSheet } from '@/components/task/CompleteSheet';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import { useCompleteTask } from '@/lib/queries/tasks';
+import { addDays, todayIn } from '@/lib/scheduling';
 import type { Member } from '@/types/domain';
 
 /**
@@ -141,6 +142,38 @@ describe('CompleteSheet for shared daily tasks', () => {
 
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ performedBy: ASHISH, contributedBy: [] }),
+    );
+  });
+
+  it('can log a completion for a past date and drops the stale assignment id', async () => {
+    const user = userEvent.setup();
+    await renderSheet({ completionDate: '2026-12-01', timezone: 'UTC' });
+
+    await user.press(screen.getByLabelText('Change completion date'));
+    await user.press(screen.getByLabelText('Pick yesterday'));
+    await user.press(screen.getByText('Confirm completion'));
+
+    const yesterday = addDays(todayIn('UTC'), -1);
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assignmentId: null,
+        completionDate: yesterday,
+        performedAt: expect.any(String),
+      }),
+    );
+  });
+
+  it('keeps the assignment when the date is unchanged', async () => {
+    const user = userEvent.setup();
+    await renderSheet({ completionDate: '2026-12-01', timezone: 'UTC' });
+
+    await user.press(screen.getByText('Confirm completion'));
+
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assignmentId: 'a-breakfast',
+        completionDate: '2026-12-01',
+      }),
     );
   });
 });

@@ -36,7 +36,7 @@ const TIMEZONES = [
  */
 export default function SettingsScreen() {
   const { user } = useAuth();
-  const { active, activeId } = useActiveHousehold();
+  const { active, activeId, households, select } = useActiveHousehold();
 
   const membersQuery = useMembers(activeId);
   const updateMutation = useUpdateHousehold();
@@ -47,6 +47,13 @@ export default function SettingsScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const isAdmin = active?.role === 'admin';
+  const members = membersQuery.data ?? [];
+  // The database trigger refuses to remove the only admin. Detect it here so
+  // the button explains why instead of failing after the confirmation.
+  const isLastAdmin =
+    isAdmin &&
+    membersQuery.data !== undefined &&
+    members.filter((member) => member.role === 'admin').length <= 1;
 
   const saveTimezone = (zone: string) => {
     if (!activeId) return;
@@ -59,9 +66,20 @@ export default function SettingsScreen() {
   const leave = async () => {
     setConfirmLeave(false);
     if (!activeId || !user) return;
+
+    // Pick the next flat before the mutation refreshes the list, so we can
+    // switch deliberately instead of racing the household gate.
+    const nextFlat = households.find((household) => household.id !== activeId) ?? null;
+
     try {
       await leaveMutation.mutateAsync({ householdId: activeId, userId: user.id });
-      router.back();
+      if (nextFlat) {
+        await select(nextFlat.id);
+        if (router.canGoBack()) router.back();
+        else router.replace('/(app)/(tabs)');
+      } else {
+        router.replace('/(app)/onboarding/create');
+      }
     } catch (e) {
       setError((e as Error).message);
     }
@@ -136,9 +154,21 @@ export default function SettingsScreen() {
             </Muted>
           </View>
         </View>
-        <Button variant="danger" fullWidth onPress={() => setConfirmLeave(true)}>
-          Leave {active.name}
+        <Button
+          variant="danger"
+          fullWidth
+          disabled={isLastAdmin}
+          onPress={() => setConfirmLeave(true)}
+        >
+          {`Leave ${active.name}`}
         </Button>
+        {isLastAdmin ? (
+          <Muted className="text-2xs">
+            {members.length <= 1
+              ? "You're the only member and admin here. Invite someone and make them an admin before you can leave."
+              : "You're the only admin here. Make another flatmate an admin in Members before you can leave."}
+          </Muted>
+        ) : null}
       </Card>
 
       {/* Timezone picker */}

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import TaskDetailScreen from '@/app/(app)/task/[id]/index';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useMembers } from '@/lib/queries/household';
+import { addDays, todayIn } from '@/lib/scheduling';
 import {
   materializeNotice,
   useCoverAssignment,
@@ -15,6 +17,7 @@ import {
   useTask,
   useTaskHistory,
   useUndoCompletion,
+  useCompleteTask,
 } from '@/lib/queries/tasks';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import type { CompletionWithRelations, TaskWithSchedule } from '@/lib/queries/tasks';
@@ -43,11 +46,17 @@ jest.mock('@/lib/queries/tasks', () => ({
   useDayAssignments: jest.fn(),
   useCoverAssignment: jest.fn(),
   useSwapAssignmentMembers: jest.fn(),
+  useCompleteTask: jest.fn(),
   materializeNotice: jest.fn(() => null),
 }));
 jest.mock('@/lib/queries/household', () => ({ useMembers: jest.fn() }));
 jest.mock('@/lib/household/active-household', () => ({ useActiveHousehold: jest.fn() }));
-jest.mock('@/lib/offline/queue', () => ({ useOfflineQueue: jest.fn() }));
+jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/lib/offline/queue', () => ({
+  useOfflineQueue: jest.fn(),
+  newIdempotencyKey: jest.fn(() => 'task-detail-key'),
+  enqueueCompletion: jest.fn(),
+}));
 
 const mockTask = useTask as jest.Mock;
 const mockHistory = useTaskHistory as jest.Mock;
@@ -62,6 +71,8 @@ const mockOffline = useOfflineQueue as jest.Mock;
 const mockUndo = useUndoCompletion as jest.Mock;
 const mockSetState = useSetTaskState as jest.Mock;
 const mockManage = useManageRotation as jest.Mock;
+const mockComplete = useCompleteTask as jest.Mock;
+const mockAuth = useAuth as jest.Mock;
 
 const HOUSEHOLD = '99999999-9999-9999-9999-999999999999';
 const ANKIT = '11111111-1111-1111-1111-111111111111';
@@ -115,6 +126,7 @@ const completion: CompletionWithRelations = {
   task_id: 'task-1',
   assignment_id: null,
   completion_date: '2026-12-01',
+  performed_at: '2026-12-01T08:00:00.000Z',
   assigned_to: [ANKIT],
   completed_by: ANKIT,
   performed_by: ANKIT,
@@ -194,6 +206,8 @@ function stub(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
   mockUndo.mockReturnValue(mutation());
   mockSetState.mockReturnValue(mutation());
   mockManage.mockReturnValue(mutation());
+  mockComplete.mockReturnValue(mutation());
+  mockAuth.mockReturnValue({ user: { id: ANKIT }, profile: null });
   mockOffline.mockReturnValue({ isOnline: true, pendingCount: 0, refresh: jest.fn() });
 }
 
@@ -242,6 +256,29 @@ describe('TaskDetailScreen', () => {
 
     expect(await screen.findByText('Edit task')).toBeTruthy();
     expect(screen.queryByText('Reassign an occurrence')).toBeNull();
+  });
+
+  it('logs a completion for a past date from the detail screen', async () => {
+    stub('fixed_weekly');
+    const mutateAsync = jest.fn(async () => ({ duplicate: false }));
+    mockComplete.mockReturnValue({ mutateAsync, isPending: false });
+
+    await render(<TaskDetailScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Mark this task done'));
+    await fireEvent.press(await screen.findByLabelText('Change completion date'));
+    await fireEvent.press(await screen.findByLabelText('Pick yesterday'));
+    await fireEvent.press(await screen.findByText('Confirm completion'));
+
+    const yesterday = addDays(todayIn('Asia/Kolkata'), -1);
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskId: 'task-1',
+        assignmentId: null,
+        completionDate: yesterday,
+        performedAt: expect.any(String),
+      }),
+    );
   });
 
   it('renders without the cover sheet when the task has no occurrence today', async () => {

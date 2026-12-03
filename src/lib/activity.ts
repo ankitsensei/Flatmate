@@ -14,6 +14,25 @@ type FeedItem = {
   created_at: string;
 };
 
+/**
+ * When the feed row happened, from the flat's point of view.
+ *
+ * A completion logged today for a chore done last Friday carries the real
+ * `performed_at` in its payload; show that instead of the moment the button
+ * was tapped. Older rows (and every other action) fall back to `created_at`.
+ */
+export function activityTimestamp(item: {
+  action: string;
+  created_at: string;
+  payload?: Record<string, unknown>;
+}): string {
+  if (item.action === 'task_completed') {
+    const performedAt = item.payload?.performed_at;
+    if (typeof performedAt === 'string') return performedAt;
+  }
+  return item.created_at;
+}
+
 type DayGroup<T extends FeedItem> = {
   /** "Today", "Yesterday", "3 days ago" or a date. */
   label: string;
@@ -31,12 +50,14 @@ export function groupActivityByDay<T extends FeedItem>(
   items: T[],
   today: IsoDate,
   timeZone: string,
+  /** Override the timestamp used for grouping (e.g. performed_at). */
+  getTimestamp: (item: T) => string = (item) => item.created_at,
 ): DayGroup<T>[] {
   const groups: DayGroup<T>[] = [];
   const indexByDate = new Map<string, number>();
 
   for (const item of items) {
-    const date = toIsoDate(new Date(item.created_at), timeZone);
+    const date = toIsoDate(new Date(getTimestamp(item)), timeZone);
     const existing = indexByDate.get(date);
     if (existing === undefined) {
       indexByDate.set(date, groups.length);

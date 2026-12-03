@@ -1,6 +1,6 @@
-import { Link } from 'expo-router';
-import { Home } from '@/components/ui/icons';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Link, router } from 'expo-router';
+import { ChevronLeft, Home } from '@/components/ui/icons';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Muted } from '@/components/ui/Card';
@@ -25,17 +25,33 @@ export function AuthShell({
   subtitle,
   children,
   footer,
+  showBack = false,
+  onBack,
   className,
 }: {
   title: string;
   subtitle: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Show a back control when this screen was opened from inside the app. */
+  showBack?: boolean;
+  onBack?: () => void;
   className?: string;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 overflow-hidden">
+        {showBack ? (
+          <Pressable
+            onPress={onBack ?? (() => router.back())}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={12}
+            className="absolute left-5 top-3 z-10 h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
+          >
+            <ChevronLeft size={20} color="#FAFAFA" />
+          </Pressable>
+        ) : null}
         {/* Decorative glow — pure decoration, never interactive. */}
         <View
           pointerEvents="none"

@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeftRight,
+  Check,
   ChevronRight,
   ClipboardList,
   History,
@@ -16,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { CoverSheet } from '@/components/task/CoverSheet';
+import { CompleteSheet } from '@/components/task/CompleteSheet';
 import { AURA } from '@/components/ui/aura';
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -28,6 +30,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Confirm, Sheet } from '@/components/ui/Sheet';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { useActiveHousehold } from '@/lib/household/active-household';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { joinNames } from '@/lib/names';
 import { useMembers } from '@/lib/queries/household';
 import {
@@ -42,6 +45,7 @@ import {
 import {
   addDays,
   diffDays,
+  formatClockIn,
   formatDateFull,
   formatDateShort,
   isIsoDate,
@@ -83,6 +87,7 @@ export default function TaskDetailScreen() {
   const taskId = typeof id === 'string' ? id : undefined;
 
   const { active, activeId, households } = useActiveHousehold();
+  const { user } = useAuth();
   const role = households.find((h) => h.id === activeId)?.role;
   const isAdmin = role === 'admin';
 
@@ -103,6 +108,7 @@ export default function TaskDetailScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [memberPickerOpen, setMemberPickerOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   const [rotationAction, setRotationAction] = useState<RotationAction | null>(null);
   const [rotationTarget, setRotationTarget] = useState<string | null>(null);
@@ -323,7 +329,12 @@ export default function TaskDetailScreen() {
                 ? joinNames(latestDoerNames)
                 : memberName(members, latest.performed_by)}
             </AppText>
-            <Muted className="text-2xs">{formatDateFull(latest.completion_date)}</Muted>
+            <Muted className="text-2xs">
+              {formatDateFull(latest.completion_date)}
+              {latest.performed_at
+                ? ` · ${formatClockIn(latest.performed_at, active?.timezone ?? 'UTC')}`
+                : ''}
+            </Muted>
           </View>
           <Badge tone="success">Done</Badge>
         </View>
@@ -528,6 +539,7 @@ export default function TaskDetailScreen() {
                 key={completion.id}
                 completion={completion}
                 members={members}
+                timezone={active?.timezone ?? 'UTC'}
                 last={index === historyRows.length - 1}
                 shared={task.schedule_type === 'daily_shared'}
               />
@@ -567,6 +579,18 @@ export default function TaskDetailScreen() {
 
           {metaLine ? <Muted className="text-2xs">{metaLine}</Muted> : null}
         </View>
+
+        {task.state === 'active' ? (
+          <Button
+            variant="success"
+            fullWidth
+            icon={<Check size={16} color="#0F0F11" />}
+            accessibilityLabel="Mark this task done"
+            onPress={() => setCompleteOpen(true)}
+          >
+            Mark done
+          </Button>
+        ) : null}
 
         {/* Failed action, if any */}
         {actionError ? (
@@ -782,6 +806,29 @@ export default function TaskDetailScreen() {
           members={members}
         />
       ) : null}
+
+      {/* Log a completion (today or a past date) from the detail screen */}
+      {completeOpen && task && householdId && user ? (
+        <CompleteSheet
+          visible
+          onClose={() => setCompleteOpen(false)}
+          householdId={householdId}
+          taskId={task.id}
+          assignmentId={null}
+          completionDate={null}
+          title={task.title}
+          category={task.category}
+          icon={task.icon}
+          color={task.color}
+          scheduleType={task.schedule_type}
+          members={members}
+          currentUserId={user.id}
+          timezone={active?.timezone ?? 'UTC'}
+          rotationMemberId={rotation?.current_member_id ?? null}
+          assignedTo={[]}
+          onCompleted={() => void historyQuery.refetch()}
+        />
+      ) : null}
     </>
   );
 }
@@ -854,16 +901,21 @@ function Chip({
 function HistoryRow({
   completion,
   members,
+  timezone,
   last = false,
   shared = false,
 }: {
   completion: CompletionWithRelations;
   members: Member[];
+  timezone: string;
   last?: boolean;
   /** Shared chores credit every selected person as a doer, not a helper. */
   shared?: boolean;
 }) {
   const corrected = !!completion.corrects || !!completion.corrected_at;
+  const doneAt = completion.performed_at
+    ? formatClockIn(completion.performed_at, timezone)
+    : null;
 
   return (
     <View
@@ -873,7 +925,10 @@ function HistoryRow({
       )}
     >
       <View className="flex-row items-center justify-between gap-2">
-        <AppText variant="subheading">{formatDateShort(completion.completion_date)}</AppText>
+        <AppText variant="subheading">
+          {formatDateShort(completion.completion_date)}
+          {doneAt ? ` · ${doneAt}` : ''}
+        </AppText>
         {corrected ? <Badge tone="warning">Corrected</Badge> : null}
       </View>
 

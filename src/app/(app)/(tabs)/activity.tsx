@@ -2,7 +2,7 @@ import { Activity as ActivityIcon, RefreshCw } from '@/components/ui/icons';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { groupActivityByDay } from '@/lib/activity';
+import { groupActivityByDay, activityTimestamp } from '@/lib/activity';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -11,7 +11,7 @@ import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useMembers } from '@/lib/queries/household';
 import { useActivity } from '@/lib/queries/tasks';
-import { formatActivityTime, todayIn } from '@/lib/scheduling';
+import { formatActivityTimeIn, todayIn } from '@/lib/scheduling';
 
 /**
  * Activity — the flat's timeline.
@@ -41,10 +41,21 @@ export default function ActivityScreen() {
     return map;
   }, [membersQuery.data]);
 
-  const groups = useMemo(
-    () => groupActivityByDay(items, today, active?.timezone ?? 'Asia/Kolkata'),
-    [items, today, active?.timezone],
-  );
+  const groups = useMemo(() => {
+    // A backfilled completion belongs on the day it happened, not the day it
+    // was logged. Sort by that timestamp before grouping so groups stay in
+    // descending order even when a past chore is recorded today.
+    const ordered = [...items].sort((a, b) => {
+      const delta = Date.parse(activityTimestamp(b)) - Date.parse(activityTimestamp(a));
+      return Number.isNaN(delta) ? 0 : delta;
+    });
+    return groupActivityByDay(
+      ordered,
+      today,
+      active?.timezone ?? 'Asia/Kolkata',
+      activityTimestamp,
+    );
+  }, [items, today, active?.timezone]);
 
   const isLoading = activityQuery.isLoading;
 
@@ -116,7 +127,11 @@ export default function ActivityScreen() {
                           {text}
                         </AppText>
                         <Muted className="text-2xs">
-                          {formatActivityTime(item.created_at, today)}
+                          {formatActivityTimeIn(
+                            activityTimestamp(item),
+                            today,
+                            active?.timezone ?? 'Asia/Kolkata',
+                          )}
                         </Muted>
                       </View>
                     </View>

@@ -58,6 +58,7 @@ runs on Supabase (Supabase is PostgreSQL).
 | `00007_rls.sql` | row-level security on every table |
 | `00008_cover_and_swap.sql` | `assignment_covers` audit table, `cover_assignment`, `swap_assignment_members` |
 | `00009_shared_completion_visibility.sql` | activity summaries name every participant; `household_stats` exposes `participations` |
+| `00010_performed_at.sql` | exact `performed_at` timestamp, 1-year past completions, activity payload time |
 
 **Key architectural decisions (explained simply)**
 
@@ -218,6 +219,55 @@ runs on Supabase (Supabase is PostgreSQL).
   the Stats fixtures, and SQL assertions in
   `supabase/tests/40_completions.sql` / `50_stats.sql`.
 
+**Multiple flats, switching and leaving (3 Dec 2026)**
+
+- **Flat Settings no longer crashes.** `Leave {active.name}` compiles to a
+  two-string array (`['Leave ', 'We4']`), and `Button` used to wrap only a
+  single string child in `<Text>`. It now wraps every plain-text child, so
+  the label renders and the screen works.
+- **Your flats** on the Profile tab lists every membership with its role,
+  marks the active one, and switches the whole app to a tapped flat.
+- **Join another flat / Create another flat** open from Profile with a back
+  control; joining refreshes the membership list and selects the new flat,
+  instead of leaving the user on the old one. Creating selects the new flat
+  too.
+- **Leave this flat** switches to another remaining membership, or sends the
+  user to onboarding when it was their last flat. If the database would
+  refuse because they are the only admin, the button is disabled with an
+  explanation (`ensure_one_admin` still enforces it server-side).
+- Pinned by the `Button` array-label regression in `ui.test.tsx`, the
+  `FlatSwitcher` tests, and the existing task-detail tests.
+
+**Past completions with an exact time (3 Dec 2026)**
+
+- The completion sheet now has a **When was it done?** picker: a month grid
+  (today back 365 days), a Today/Yesterday shortcut, and hour/minute/AM-PM
+  steppers. The default is today at the current clock time; a chore opened
+  from a past occurrence defaults to that day at noon.
+- Picking a date + time stores two things: `completion_date` (the day the
+  chore counts against — schedules, stats, history) and `performed_at` (the
+  exact instant it happened). The database still rejects future times and
+  anything older than a year.
+- If the date changes, the client drops the old `assignment_id` so the
+  database finds or creates the occurrence for the chosen day instead of
+  closing the wrong one.
+- **Mark done** is now on the task detail screen as well as the task row, so
+  a missed chore can be logged from the chore's own page.
+- The exact time is shown in the detail hero, history rows, Home's
+  "Recently done" list, and the Activity feed. Activity groups and sorts
+  backfilled completions by when they actually happened, not when the button
+  was tapped.
+- Migration `00010_performed_at.sql` adds the column, backfills existing rows
+  with `created_at`, recreates `complete_task` with an 8th
+  `p_performed_at timestamptz` argument, and adds the time to the activity
+  payload. Existing 7-argument callers still work because the new argument
+  is last and optional.
+- Built from existing components — no date-picker dependency.
+- Pinned by `PerformedAtPicker` in `CompleteSheet`, the new picker
+  assertions in `complete-sheet.test.tsx` / `task-detail.test.tsx`, the
+  timezone round-trip tests in `scheduling.test.ts`, and
+  `40_completions.sql`.
+
 ---
 
 ## Design system — Midnight Categorical Dashboard
@@ -313,12 +363,12 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
 3. Open **`supabase/SETUP_ALL.sql`** in this repo, select *all* of it
    (~2100 lines), paste it into the editor, and click **Run**. Wait for
    *"Success. No rows returned"*.
-4. You must then see a result row: **`tables_created | 15`**. Retry
+4. You must then see a result row: **`tables_created | 16`**. Retry
    "Create flat" — it should work now.
 
 Notes:
 
-- This file is `00001 → 00009` concatenated in order, byte-for-byte, plus a
+- This file is `00001 → 00010` concatenated in order, byte-for-byte, plus a
   guard that **stops a second run** before it can damage anything. So it is
   safe to paste once and re-paste only if the first run failed midway.
 - Verified locally: applied to a fresh empty database, the full 106-assertion
@@ -342,6 +392,7 @@ Notes:
    | 7 | `00007_rls.sql` | row-level security on every table |
    | 8 | `00008_cover_and_swap.sql` | `assignment_covers` audit table + `cover_assignment` / `swap_assignment_members` |
    | 9 | `00009_shared_completion_visibility.sql` | activity summaries + `participations` in `household_stats` |
+   | 10 | `00010_performed_at.sql` | exact performed-at time + 1-year backfill |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -440,6 +491,25 @@ A project set up before it needs the repair once:
 It is safe to re-run, and it backfills activity entries recorded before the
 fix. **This project was repaired on 2 Dec 2026**; the existing Breakfast
 completion now names both people.
+
+### If past completions fail or the History time is missing
+
+Migration `00010_performed_at.sql` adds `task_completions.performed_at`,
+replaces `complete_task` with the 8-argument version, and records the exact
+time in the activity payload. A project set up before 3 Dec 2026 needs it
+once:
+
+1. Open **SQL Editor** in the Supabase dashboard.
+2. Paste all of **`supabase/migrations/00010_performed_at.sql`** and run it.
+3. Wait for *"Success. No rows returned"*. Existing completions are
+   backfilled with their `created_at` time.
+4. Reload the app. If the RPC still says the function does not exist, wait a
+   few seconds for PostgREST to reload its schema cache and retry.
+
+It is safe to re-run (`add column if not exists`, and the function is
+dropped and recreated). This is required before the app's
+**Mark done → When was it done?** picker can save a completion on the hosted
+project.
 
 ### Option B — hand me the database password
 
@@ -561,6 +631,9 @@ environment variables.
    2026). The live activity entry for Breakfast now reads
    `Adarsh & Anmol completed "Breakfast"`, and `household_stats` returns
    `participations` so both people appear in the Stats leaderboard.
-5. Push notifications need a real device + a development build (Expo Go has
+5. **[ ] Pending** — Apply `supabase/migrations/00010_performed_at.sql` to the
+   hosted project (3 Dec 2026 feature). Without it, the new date/time picker
+   cannot save a completion in the cloud app. Safe to re-run.
+6. Push notifications need a real device + a development build (Expo Go has
    no remote push since SDK 53).
-6. EAS build/submission credentials when you ship (steps will be provided).
+7. EAS build/submission credentials when you ship (steps will be provided).

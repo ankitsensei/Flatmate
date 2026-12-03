@@ -167,7 +167,7 @@ type HistoryFilters = {
 };
 
 const COMPLETION_SELECT =
-  'id, household_id, task_id, assignment_id, completion_date, assigned_to, completed_by, performed_by, status, notes, ' +
+  'id, household_id, task_id, assignment_id, completion_date, performed_at, assigned_to, completed_by, performed_by, status, notes, ' +
   'corrects, corrected_by, corrected_at, created_at, ' +
   'contributors:task_completion_contributors(user_id), ' +
   'task:tasks(id, title, category, icon, color)';
@@ -273,7 +273,7 @@ export function useRecentCompletions(householdId: string | null | undefined, lim
         .select(COMPLETION_SELECT)
         .eq('household_id', householdId!)
         .eq('status', 'completed')
-        .order('created_at', { ascending: false })
+        .order('performed_at', { ascending: false })
         .limit(limit);
 
       if (error) throw new Error(toUserMessage(error));
@@ -294,7 +294,7 @@ export function useCompletionsForDate(householdId: string | null | undefined, da
         .eq('household_id', householdId!)
         .eq('completion_date', date)
         .eq('status', 'completed')
-        .order('created_at', { ascending: false });
+        .order('performed_at', { ascending: false });
 
       if (error) throw new Error(toUserMessage(error));
       return mapCompletions(data ?? []);
@@ -553,6 +553,8 @@ export type CompleteTaskInput = {
   taskId: string;
   assignmentId?: string | null;
   completionDate?: string | null;
+  /** ISO timestamp chosen in the completion sheet (defaults to now). */
+  performedAt?: string | null;
   performedBy: string;
   contributedBy?: string[];
   notes?: string | null;
@@ -571,6 +573,7 @@ export function useCompleteTask() {
         p_contributed_by: input.contributedBy ?? null,
         p_notes: input.notes ?? null,
         p_idempotency_key: input.idempotencyKey,
+        p_performed_at: input.performedAt ?? null,
       });
       if (error) {
         // An offline error is re-thrown with a marker so the queue can retry it.

@@ -155,6 +155,136 @@ export function formatClock(isoTimestamp: string): string {
   return `${h}:${min} ${suffix}`;
 }
 
+/**
+ * The wall-clock parts of an instant in a given timezone.
+ *
+ * Used for exact `performed_at` values: a flatmate in Kolkata picks
+ * "2 Dec, 7:35 PM" and the database stores the matching UTC instant.
+ */
+function wallClockParts(
+  instant: Date,
+  timeZone: string,
+): { date: IsoDate; hour: number; minute: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(instant);
+
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '0';
+
+  return {
+    date: `${value('year')}-${value('month')}-${value('day')}`,
+    hour: Number(value('hour')),
+    minute: Number(value('minute')),
+  };
+}
+
+/** How far `timeZone` is ahead of UTC at `instant`, in milliseconds. */
+function zoneOffsetMs(instant: Date, timeZone: string): number {
+  const clock = wallClockParts(instant, timeZone);
+  const d = parseIsoDate(clock.date);
+  const asUtc = Date.UTC(
+    d.getUTCFullYear(),
+    d.getUTCMonth(),
+    d.getUTCDate(),
+    clock.hour,
+    clock.minute,
+    instant.getUTCSeconds(),
+  );
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * Converts a wall-clock date + `HH:mm` in `timeZone` to an ISO instant.
+ *
+ * Two passes handle DST boundaries: the first guess uses the offset at the
+ * naive UTC time, the second corrects it with the offset at the resulting
+ * instant. Invalid zones fall back to UTC, matching `todayIn`.
+ */
+export function zonedDateTimeToIso(
+  isoDate: IsoDate,
+  time: string,
+  timeZone: string,
+): string {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match) throw new Error(`Invalid time: ${time}`);
+
+  const d = parseIsoDate(isoDate);
+  const naive = Date.UTC(
+    d.getUTCFullYear(),
+    d.getUTCMonth(),
+    d.getUTCDate(),
+    Number(match[1]),
+    Number(match[2]),
+  );
+
+  const zone = (() => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone }).format();
+      return timeZone;
+    } catch {
+      return 'UTC';
+    }
+  })();
+
+  const first = naive - zoneOffsetMs(new Date(naive), zone);
+  const second = naive - zoneOffsetMs(new Date(first), zone);
+  return new Date(second).toISOString();
+}
+
+/** Current wall-clock `HH:mm` in the given timezone. */
+export function currentTimeIn(timeZone: string, now: Date = new Date()): string {
+  try {
+    const clock = wallClockParts(now, timeZone);
+    return `${`${clock.hour}`.padStart(2, '0')}:${`${clock.minute}`.padStart(2, '0')}`;
+  } catch {
+    const clock = wallClockParts(now, 'UTC');
+    return `${`${clock.hour}`.padStart(2, '0')}:${`${clock.minute}`.padStart(2, '0')}`;
+  }
+}
+
+/** "1:35 PM" in the household's timezone, not the phone's. */
+export function formatClockIn(isoTimestamp: string, timeZone: string): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    const clock = wallClockParts(d, timeZone);
+    const suffix = clock.hour >= 12 ? 'PM' : 'AM';
+    const h = clock.hour % 12 || 12;
+    return `${h}:${`${clock.minute}`.padStart(2, '0')} ${suffix}`;
+  } catch {
+    return formatClock(isoTimestamp);
+  }
+}
+
+/** `formatActivityTime`, but computed in the flat's timezone. */
+export function formatActivityTimeIn(
+  isoTimestamp: string,
+  today: IsoDate,
+  timeZone: string,
+): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  let datePart: IsoDate;
+  try {
+    datePart = wallClockParts(d, timeZone).date;
+  } catch {
+    datePart = toIsoDateUTC(d);
+  }
+  const delta = daysUntil(datePart, today);
+  const clock = formatClockIn(isoTimestamp, timeZone);
+  if (delta === 0) return clock;
+  if (delta === -1) return `Yesterday, ${clock}`;
+  if (delta > -7 && delta < 0) return `${Math.abs(delta)} days ago, ${clock}`;
+  return `${formatDateShort(datePart)}, ${clock}`;
+}
+
 /** "yesterday", "2 days ago", or a date — for activity feed rows. */
 export function formatActivityTime(isoTimestamp: string, today: IsoDate): string {
   const d = new Date(isoTimestamp);

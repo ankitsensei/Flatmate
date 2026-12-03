@@ -64,6 +64,17 @@ describe('Button', () => {
     );
     expect(screen.getByText('Invite')).toBeTruthy();
   });
+
+  it('wraps interpolated labels (string arrays) in Text', async () => {
+    const onPress = jest.fn();
+    // `Leave {flat.name}` compiles to ['Leave ', 'We4'] — the shape that
+    // crashed Flat Settings before Button wrapped every text child.
+    await render(<Button onPress={onPress}>{`Leave ${'We4'}`}</Button>);
+
+    expect(screen.getByText('Leave We4')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('AppText / Card / Muted', () => {

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { KeyRound } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -24,9 +24,11 @@ const joinFlatSchema = z.object({ code: inviteCodeSchema });
 type JoinFlatValues = z.infer<typeof joinFlatSchema>;
 
 export default function JoinHouseholdScreen() {
-  const { reload } = useActiveHousehold();
+  const { reload, select } = useActiveHousehold();
   const joinHousehold = useJoinHousehold();
   const [formError, setFormError] = useState<string | null>(null);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromProfile = from === 'profile';
 
   const {
     control,
@@ -41,8 +43,12 @@ export default function JoinHouseholdScreen() {
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await joinHousehold.mutateAsync(values.code);
+      const joined = await joinHousehold.mutateAsync(values.code);
+      // Refresh first so the newly joined flat is in the list, then point the
+      // whole app at it. This is what makes "join another flat" actually
+      // switch flats instead of staying on the old one.
       await reload();
+      await select(joined.household_id);
       router.replace('/(app)/(tabs)');
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'That invitation code is not valid.');
@@ -50,7 +56,11 @@ export default function JoinHouseholdScreen() {
   });
 
   return (
-    <AuthShell title="Join a flat" subtitle="Enter the 10-character code a flatmate sent you.">
+    <AuthShell
+      title="Join a flat"
+      subtitle="Enter the 10-character code a flatmate sent you."
+      showBack={fromProfile}
+    >
       <Controller
         control={control}
         name="code"
@@ -94,7 +104,13 @@ export default function JoinHouseholdScreen() {
         variant="secondary"
         fullWidth
         accessibilityLabel="Create a new flat instead"
-        onPress={() => router.replace('/(app)/onboarding/create')}
+        onPress={() =>
+          router.replace(
+            fromProfile
+              ? '/(app)/onboarding/create?from=profile'
+              : '/(app)/onboarding/create',
+          )
+        }
       >
         Create a new flat instead
       </Button>

@@ -38,7 +38,8 @@ import {
   useUndoCompletion,
 } from '@/lib/queries/tasks';
 import { useMembers } from '@/lib/queries/household';
-import { formatActivityTime, todayIn } from '@/lib/scheduling';
+import { formatActivityTimeIn, todayIn } from '@/lib/scheduling';
+import { activityTimestamp } from '@/lib/activity';
 import type { Member } from '@/types/domain';
 
 /**
@@ -290,6 +291,7 @@ export default function DashboardScreen() {
                 assignmentId={assignment.id}
                 members={members}
                 currentUserId={user?.id ?? ''}
+                timezone={active?.timezone ?? 'UTC'}
                 today={today}
                 onCompleted={() => {
                   void assignmentsQuery.refetch();
@@ -323,6 +325,7 @@ export default function DashboardScreen() {
                   currentUserIdOfViewer={user?.id ?? ''}
                   householdId={rotation.household_id}
                   taskId={rotation.task_id}
+                  timezone={active?.timezone ?? 'UTC'}
                   today={today}
                   onCompleted={() => {
                     void rotationsQuery.refetch();
@@ -384,7 +387,11 @@ export default function DashboardScreen() {
                     </Muted>
                   </View>
                   <Muted className="text-2xs">
-                    {formatActivityTime(completion.created_at, today)}
+                    {formatActivityTimeIn(
+                      completion.performed_at ?? completion.created_at,
+                      today,
+                      active?.timezone ?? 'UTC',
+                    )}
                   </Muted>
                 </View>
               );
@@ -431,7 +438,7 @@ export default function DashboardScreen() {
                   {item.summary}
                 </AppText>
                 <Muted className="mt-0.5 text-2xs">
-                  {formatActivityTime(item.created_at, today)}
+                  {formatActivityTimeIn(activityTimestamp(item), today, active?.timezone ?? 'UTC')}
                 </Muted>
               </View>
             </View>
@@ -480,6 +487,7 @@ function RotationCard({
   currentUserIdOfViewer,
   householdId,
   taskId,
+  timezone,
   today,
   onCompleted,
   onUndo,
@@ -494,6 +502,7 @@ function RotationCard({
   currentUserIdOfViewer: string;
   householdId: string;
   taskId: string;
+  timezone: string;
   today: string;
   onCompleted: () => void;
   onUndo?: () => void;
@@ -537,6 +546,7 @@ function RotationCard({
       rotation={rotation}
       members={members}
       currentUserId={currentUserIdOfViewer}
+      timezone={timezone}
       today={today}
       onCompleted={onCompleted}
       onUndo={onUndo}

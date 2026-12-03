@@ -106,6 +106,7 @@ async function flushQueue(): Promise<FlushResult> {
         p_contributed_by: item.input.contributedBy ?? null,
         p_notes: item.input.notes ?? null,
         p_idempotency_key: item.idempotencyKey,
+        p_performed_at: item.input.performedAt ?? null,
       });
 
       if (!error) {

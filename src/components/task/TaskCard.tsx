@@ -28,6 +28,7 @@ export function TaskCard({
   rotation,
   members,
   currentUserId,
+  timezone = 'UTC',
   today,
   showDate = true,
   onCompleted,
@@ -41,6 +42,8 @@ export function TaskCard({
   rotation?: RotationState | null;
   members: Member[];
   currentUserId: string;
+  /** Household timezone used by the completion date + time picker. */
+  timezone?: string;
   today: string;
   showDate?: boolean;
   onCompleted?: () => void;
@@ -181,6 +184,7 @@ export function TaskCard({
         scheduleType={task.schedule_type}
         members={members}
         currentUserId={currentUserId}
+        timezone={timezone}
         rotationMemberId={rotation?.current_member_id ?? null}
         assignedTo={assignees}
         onCompleted={onCompleted}

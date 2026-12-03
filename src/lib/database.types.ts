@@ -249,6 +249,7 @@ export type Database = {
           task_id: string;
           assignment_id: string | null;
           completion_date: string;
+          performed_at: string;
           assigned_to: string[];
           completed_by: string;
           performed_by: string;
@@ -265,6 +266,7 @@ export type Database = {
           task_id: string;
           assignment_id?: string | null;
           completion_date?: string;
+          performed_at?: string;
           assigned_to?: string[];
           completed_by: string;
           performed_by: string;

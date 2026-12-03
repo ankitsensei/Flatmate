@@ -7,10 +7,18 @@ import { Avatar, Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Input } from '@/components/ui/Input';
+import { PerformedAtPicker } from '@/components/task/PerformedAtPicker';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { useCompleteTask } from '@/lib/queries/tasks';
 import { useOfflineQueue, newIdempotencyKey, enqueueCompletion } from '@/lib/offline/queue';
+import {
+  currentTimeIn,
+  formatDateShort,
+  isIsoDate,
+  todayIn,
+  zonedDateTimeToIso,
+} from '@/lib/scheduling';
 import { isOfflineError, toUserMessage } from '@/lib/supabase/errors';
 import type { Member, ScheduleType } from '@/types/domain';
 
@@ -41,6 +49,7 @@ export function CompleteSheet({
   scheduleType,
   members,
   currentUserId,
+  timezone = 'UTC',
   /** For rotations: whose turn it is (defaults the "who did it" choice). */
   rotationMemberId,
   assignedTo,
@@ -59,6 +68,8 @@ export function CompleteSheet({
   scheduleType: ScheduleType;
   members: Member[];
   currentUserId: string;
+  /** Household timezone; the picked date + time are interpreted here. */
+  timezone?: string;
   rotationMemberId?: string | null;
   assignedTo?: string[];
   onCompleted?: () => void;
@@ -88,6 +99,19 @@ export function CompleteSheet({
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+
+  // When the chore was actually done. Past occurrences default to their
+  // scheduled day at noon (a neutral estimate the user can correct); today's
+  // defaults to the current clock time.
+  const today = todayIn(timezone);
+  const initialDate =
+    completionDate && isIsoDate(completionDate) && completionDate <= today
+      ? completionDate
+      : today;
+  const [performedDate, setPerformedDate] = useState(initialDate);
+  const [performedTime, setPerformedTime] = useState(
+    initialDate === today ? currentTimeIn(timezone) : '12:00',
+  );
 
   // Generate the idempotency key ONCE per sheet session. Retries and double
   // taps reuse it, so the database can recognise a repeat.
@@ -121,11 +145,26 @@ export function CompleteSheet({
   const submit = async () => {
     setError(null);
 
+    const performedAt = zonedDateTimeToIso(performedDate, performedTime, timezone);
+    if (new Date(performedAt).getTime() > Date.now() + 5 * 60 * 1000) {
+      setError('The time you picked is in the future.');
+      return;
+    }
+
+    // An assignment belongs to exactly one date. If the flatmate moved the
+    // completion to a different day, let the database find (or create) the
+    // assignment for that day instead of closing the wrong occurrence.
+    const effectiveAssignmentId =
+      assignmentId && completionDate && completionDate === performedDate
+        ? assignmentId
+        : null;
+
     const input = {
       householdId,
       taskId,
-      assignmentId,
-      completionDate,
+      assignmentId: effectiveAssignmentId,
+      completionDate: performedDate,
+      performedAt,
       performedBy: performer,
       contributedBy,
       notes: notes.trim() ? notes.trim() : null,
@@ -206,8 +245,19 @@ export function CompleteSheet({
             {scheduleType === 'rotation' ? 'Rotational task' : 'Shared responsibility'}
           </Muted>
         </View>
-        <Badge tone="primary">{completionDate ?? 'Today'}</Badge>
+        <Badge tone="primary">{formatDateShort(performedDate)}</Badge>
       </View>
+
+      <PerformedAtPicker
+        date={performedDate}
+        time={performedTime}
+        today={today}
+        timezone={timezone}
+        onChange={({ date, time }) => {
+          setPerformedDate(date);
+          setPerformedTime(time);
+        }}
+      />
 
       {assignedNames.length > 0 ? (
         <View className="flex-row flex-wrap items-center gap-1.5">

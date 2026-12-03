@@ -4,6 +4,8 @@ import {
   diffDays,
   fairShare,
   formatActivityTime,
+  formatActivityTimeIn,
+  formatClockIn,
   formatDateShort,
   formatDayLabel,
   formatShare,
@@ -18,6 +20,7 @@ import {
   toIsoDate,
   weekDates,
   weekdayIndex,
+  zonedDateTimeToIso,
 } from '@/lib/scheduling';
 
 describe('ISO date handling', () => {
@@ -196,5 +199,41 @@ describe('display formatting', () => {
 
   it('returns an empty string for a broken timestamp instead of "Invalid Date"', () => {
     expect(formatActivityTime('nonsense', '2026-11-28')).toBe('');
+  });
+});
+
+describe('performed-at timezone conversion', () => {
+  it('converts a flat-local date + time to the matching UTC instant', () => {
+    // Kolkata is UTC+5:30 all year.
+    expect(zonedDateTimeToIso('2026-12-02', '19:35', 'Asia/Kolkata')).toBe(
+      '2026-12-02T14:05:00.000Z',
+    );
+    expect(formatClockIn('2026-12-02T14:05:00.000Z', 'Asia/Kolkata')).toBe('7:35 PM');
+  });
+
+  it('handles daylight-saving offsets on both sides of the year', () => {
+    // New York: EDT (UTC-4) in July, EST (UTC-5) in December.
+    expect(zonedDateTimeToIso('2026-07-01', '19:35', 'America/New_York')).toBe(
+      '2026-07-01T23:35:00.000Z',
+    );
+    expect(zonedDateTimeToIso('2026-12-02', '19:35', 'America/New_York')).toBe(
+      '2026-12-03T00:35:00.000Z',
+    );
+  });
+
+  it('labels activity moments in the household timezone', () => {
+    // 14:05 UTC is still 2 Dec in Kolkata, but 9:05 AM in New York.
+    expect(
+      formatActivityTimeIn('2026-12-02T14:05:00.000Z', '2026-12-02', 'Asia/Kolkata'),
+    ).toBe('7:35 PM');
+    expect(
+      formatActivityTimeIn('2026-12-02T14:05:00.000Z', '2026-12-02', 'America/New_York'),
+    ).toBe('9:05 AM');
+  });
+
+  it('falls back to UTC for an invalid timezone', () => {
+    expect(zonedDateTimeToIso('2026-12-02', '19:35', 'Not/AZone')).toBe(
+      '2026-12-02T19:35:00.000Z',
+    );
   });
 });
