@@ -59,6 +59,8 @@ runs on Supabase (Supabase is PostgreSQL).
 | `00008_cover_and_swap.sql` | `assignment_covers` audit table, `cover_assignment`, `swap_assignment_members` |
 | `00009_shared_completion_visibility.sql` | activity summaries name every participant; `household_stats` exposes `participations` |
 | `00010_performed_at.sql` | exact `performed_at` timestamp, 1-year past completions, activity payload time |
+| `00011_task_delete.sql` | admin/creator-only `delete_task`, with an audit entry that outlives the task |
+| `00012_completion_push.sql` | pg_net push to other flatmates when a task is completed, with preferences and quiet hours |
 
 **Key architectural decisions (explained simply)**
 
@@ -89,6 +91,7 @@ runs on Supabase (Supabase is PostgreSQL).
 | `40_completions.sql` | assigned vs completed vs contributed, duplicates, corrections |
 | `50_stats.sql` | fair-share math, overdue detection, activity feed |
 | `60_coverage.sql` | cover / swap of one occurrence, audit trail, guard rails, RLS |
+| `70_delete_and_push.sql` | delete permissions/cascades/audit, push recipients, opt-outs, quiet hours, deep-link payload |
 | `90_concurrency.sh` | **simultaneous** completion requests racing in parallel |
 
 **Verified**
@@ -268,6 +271,36 @@ runs on Supabase (Supabase is PostgreSQL).
   timezone round-trip tests in `scheduling.test.ts`, and
   `40_completions.sql`.
 
+**Delete a task + completion notifications (3 Dec 2026)**
+
+- **Delete task** is in the task detail **More** sheet for flat admins and the
+  task's creator. It opens a destructive confirmation that spells out what
+  disappears: the task, its schedule, assignments, completions, contributors
+  and rotation history. Archiving remains the safe option and keeps history.
+- The database enforces the same rule as the UI (`delete_task`), logs
+  `deleted the task "…"` to Activity before the row disappears, and lets
+  foreign-key cascades clean up everything else. `entity_id` deliberately has
+  no FK so the audit entry survives.
+- **Completing a task now pushes the other flatmates.** A trigger on
+  `task_completions` builds one message per other member and posts the batch
+  to Expo's push service through `pg_net` after the transaction commits.
+  Completing, editing, or backfilling a completion therefore cannot fail just
+  because a phone is unreachable.
+- The notification says who acted and what they did, for example
+  `Ankit completed "Lunch"` (or `Ankit marked "Groceries" done for Adarsh`).
+  The body shows the exact `performed_at` time and flat name, and the data
+  payload carries `taskId` so tapping the notification opens the task.
+- Recipients respect `completion_notifications`, skip the person who pressed
+  the button, include every registered device, and honour quiet hours
+  (including windows that cross midnight) in the flat's timezone. Missing
+  preference rows default to on.
+- Push tokens are registered with the EAS `projectId` from `app.json`.
+  Remote push needs a **development/release build** and FCM credentials;
+  Expo Go on Android has not supported remote push since SDK 53.
+- Pinned by `70_delete_and_push.sql` (permissions, cascades, audit, recipients,
+  opt-out, quiet hours, deep-link data), the new delete test in
+  `task-detail.test.tsx`, and `npx tsc --noEmit` / `npx jest` (162 tests).
+
 ---
 
 ## Design system — Midnight Categorical Dashboard
@@ -361,18 +394,18 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
    (`amxtratgdmowqzmyvktq`).
 2. In the left sidebar click **SQL Editor**.
 3. Open **`supabase/SETUP_ALL.sql`** in this repo, select *all* of it
-   (~2100 lines), paste it into the editor, and click **Run**. Wait for
+   (~3100 lines), paste it into the editor, and click **Run**. Wait for
    *"Success. No rows returned"*.
 4. You must then see a result row: **`tables_created | 16`**. Retry
    "Create flat" — it should work now.
 
 Notes:
 
-- This file is `00001 → 00010` concatenated in order, byte-for-byte, plus a
+- This file is `00001 → 00012` concatenated in order, byte-for-byte, plus a
   guard that **stops a second run** before it can damage anything. So it is
   safe to paste once and re-paste only if the first run failed midway.
-- Verified locally: applied to a fresh empty database, the full 106-assertion
-  SQL suite passes against it, and a second run is blocked by the guard.
+- Verified locally: applied to a fresh empty database, the full SQL suite
+  passes against it, and a second run is blocked by the guard.
 
 ### Option A′ — Supabase Dashboard, one file at a time (equivalent)
 
@@ -393,6 +426,8 @@ Notes:
    | 8 | `00008_cover_and_swap.sql` | `assignment_covers` audit table + `cover_assignment` / `swap_assignment_members` |
    | 9 | `00009_shared_completion_visibility.sql` | activity summaries + `participations` in `household_stats` |
    | 10 | `00010_performed_at.sql` | exact performed-at time + 1-year backfill |
+   | 11 | `00011_task_delete.sql` | `delete_task` for admins/creators + audit entry |
+   | 12 | `00012_completion_push.sql` | pg_net completion pushes + preferences/quiet hours |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -511,10 +546,29 @@ dropped and recreated). This is required before the app's
 **Mark done → When was it done?** picker can save a completion on the hosted
 project.
 
+### If Delete task is missing or completing a task does not notify anyone
+
+Two migrations add these features:
+
+- **`00011_task_delete.sql`** — `delete_task` for admins/creators.
+- **`00012_completion_push.sql`** — the completion trigger, recipient query,
+  and `pg_net` delivery.
+
+Paste both into the SQL Editor and run them. `00012` enables `pg_net` when the
+extension is available (it is on Supabase). It is safe to re-run
+(`create or replace`, `drop trigger if exists`, and `create extension if not
+exists`).
+
+Notifications only reach members who have a registered device token. Tokens
+are created by opening the app on a **development/release build** and allowing
+notifications; Expo Go on Android cannot receive remote push since SDK 53.
+Also confirm the member has **Completion alerts** enabled on Profile and is
+not inside their quiet hours.
+
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
-all nine files from this machine with `psql` and re-verify every table for
+all twelve files from this machine with `psql` and re-verify every table for
 you. Rotate the password afterwards if you prefer.
 
 ### Option C — Supabase CLI
@@ -631,9 +685,16 @@ environment variables.
    2026). The live activity entry for Breakfast now reads
    `Adarsh & Anmol completed "Breakfast"`, and `household_stats` returns
    `participations` so both people appear in the Stats leaderboard.
-5. **[ ] Pending** — Apply `supabase/migrations/00010_performed_at.sql` to the
-   hosted project (3 Dec 2026 feature). Without it, the new date/time picker
-   cannot save a completion in the cloud app. Safe to re-run.
-6. Push notifications need a real device + a development build (Expo Go has
-   no remote push since SDK 53).
-7. EAS build/submission credentials when you ship (steps will be provided).
+5. **[x] Done** — `supabase/migrations/00010_performed_at.sql` applied to the
+   hosted project (3 Dec 2026). `performed_at` is `NOT NULL`, the 8-argument
+   `complete_task` is live, and the picker saved a past completion end to end.
+6. **[x] Done** — `00011_task_delete.sql` and `00012_completion_push.sql`
+   applied to the hosted project (3 Dec 2026). `delete_task`, the push trigger,
+   and the `pg_net` extension are live. The database currently has **0 push
+   tokens**, because Expo Go on Android cannot register for remote push.
+7. **Remote push testing needs a development/release build** installed on a
+   physical device, with FCM credentials configured in EAS. Open the app once,
+   allow notifications, and check `device_push_tokens` gains a row. Expo Go
+   cannot receive remote push on Android since SDK 53; local daily reminders
+   still work there.
+8. EAS build/submission credentials when you ship (steps will be provided).

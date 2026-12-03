@@ -1,4 +1,5 @@
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import {
   AndroidImportance,
   cancelScheduledNotificationAsync,
@@ -21,10 +22,10 @@ import { supabase } from '@/lib/supabase/client';
  * Two layers:
  *  1. **Local notifications** — scheduled on the phone for daily reminders and
  *     overdue nudges. Works without any server.
- *  2. **Push tokens** — the device token is stored in Supabase so a future
- *     server worker (or Supabase Edge Function) can push "it's your turn" and
- *     "Adarsh completed Lunch". Preferences live in the database so they sync
- *     across devices.
+ *  2. **Push tokens** — the device token is stored in Supabase. The database
+ *     trigger in `00012_completion_push.sql` reads it, together with
+ *     `notification_preferences`, and posts "Ankit completed Lunch" to the
+ *     other flatmates through Expo's push service.
  *
  * Nothing is scheduled that the user has not opted into: every schedule call
  * checks `notification_preferences` first.
@@ -85,7 +86,9 @@ export async function registerForPush(userId: string | null): Promise<string | n
       });
     }
 
-    const { data: token } = await getExpoPushTokenAsync();
+    const projectId =
+      Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
+    const { data: token } = await getExpoPushTokenAsync(projectId ? { projectId } : undefined);
 
     const { error } = await supabase.from('device_push_tokens').upsert(
       {

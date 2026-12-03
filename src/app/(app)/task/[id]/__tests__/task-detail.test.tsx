@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import TaskDetailScreen from '@/app/(app)/task/[id]/index';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -18,6 +19,7 @@ import {
   useTaskHistory,
   useUndoCompletion,
   useCompleteTask,
+  useDeleteTask,
 } from '@/lib/queries/tasks';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import type { CompletionWithRelations, TaskWithSchedule } from '@/lib/queries/tasks';
@@ -47,6 +49,7 @@ jest.mock('@/lib/queries/tasks', () => ({
   useCoverAssignment: jest.fn(),
   useSwapAssignmentMembers: jest.fn(),
   useCompleteTask: jest.fn(),
+  useDeleteTask: jest.fn(),
   materializeNotice: jest.fn(() => null),
 }));
 jest.mock('@/lib/queries/household', () => ({ useMembers: jest.fn() }));
@@ -72,6 +75,7 @@ const mockUndo = useUndoCompletion as jest.Mock;
 const mockSetState = useSetTaskState as jest.Mock;
 const mockManage = useManageRotation as jest.Mock;
 const mockComplete = useCompleteTask as jest.Mock;
+const mockDelete = useDeleteTask as jest.Mock;
 const mockAuth = useAuth as jest.Mock;
 
 const HOUSEHOLD = '99999999-9999-9999-9999-999999999999';
@@ -207,6 +211,7 @@ function stub(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
   mockSetState.mockReturnValue(mutation());
   mockManage.mockReturnValue(mutation());
   mockComplete.mockReturnValue(mutation());
+  mockDelete.mockReturnValue(mutation());
   mockAuth.mockReturnValue({ user: { id: ANKIT }, profile: null });
   mockOffline.mockReturnValue({ isOnline: true, pendingCount: 0, refresh: jest.fn() });
 }
@@ -256,6 +261,22 @@ describe('TaskDetailScreen', () => {
 
     expect(await screen.findByText('Edit task')).toBeTruthy();
     expect(screen.queryByText('Reassign an occurrence')).toBeNull();
+  });
+
+  it('deletes a task after a destructive confirmation', async () => {
+    stub('daily_shared');
+    const mutateAsync = jest.fn(async () => ({ id: 'task-1' }));
+    mockDelete.mockReturnValue({ mutateAsync, isPending: false, reset: jest.fn(), error: null });
+
+    await render(<TaskDetailScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('More task actions'));
+    await fireEvent.press(await screen.findByText('Delete task'));
+    expect(await screen.findByText('Delete this task?')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('Delete task'));
+
+    expect(mutateAsync).toHaveBeenCalledWith({ taskId: 'task-1', householdId: HOUSEHOLD });
+    expect(router.replace).toHaveBeenCalledWith('/(app)/(tabs)/tasks');
   });
 
   it('logs a completion for a past date from the detail screen', async () => {

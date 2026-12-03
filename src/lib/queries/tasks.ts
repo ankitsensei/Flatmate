@@ -548,6 +548,39 @@ export function useSetTaskState() {
   });
 }
 
+/**
+ * Permanently delete a task and everything that hangs off it.
+ *
+ * Archiving is the normal way to retire a chore; this exists for mistakes and
+ * duplicates. The database restricts it to admins and the task's creator, and
+ * writes an activity entry before the row disappears.
+ */
+export function useDeleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      taskId,
+    }: {
+      taskId: string;
+      householdId: string;
+    }) => {
+      const { data, error } = await supabase.rpc('delete_task', { p_task_id: taskId });
+      if (error) throw new Error(toUserMessage(error));
+      return data as { id: string };
+    },
+    onSuccess: (_data, vars) => {
+      // Drop the detail entry first so a back navigation cannot show a task
+      // that no longer exists while the list refetches.
+      qc.removeQueries({ queryKey: qk.task(vars.taskId) });
+      void qc.invalidateQueries({ queryKey: ['tasks', vars.householdId] });
+      void qc.invalidateQueries({ queryKey: ['assignments', vars.householdId] });
+      void qc.invalidateQueries({ queryKey: ['activity', vars.householdId] });
+      void qc.invalidateQueries({ queryKey: ['stats', vars.householdId] });
+      void qc.invalidateQueries({ queryKey: ['rotation'] });
+    },
+  });
+}
+
 export type CompleteTaskInput = {
   householdId: string;
   taskId: string;

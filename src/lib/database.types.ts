@@ -372,6 +372,7 @@ export type Database = {
         Returns: Json;
       };
       set_task_state: { Args: { p_task_id: string; p_archived: boolean }; Returns: undefined };
+      delete_task: { Args: { p_task_id: string }; Returns: Json };
       materialize_assignments: {
         Args: { p_household_id: string; p_from?: string | null; p_to?: string | null };
         Returns: Json;
@@ -385,6 +386,7 @@ export type Database = {
           p_contributed_by?: string[] | null;
           p_notes?: string | null;
           p_idempotency_key?: string | null;
+          p_performed_at?: string | null;
         };
         Returns: Json;
       };

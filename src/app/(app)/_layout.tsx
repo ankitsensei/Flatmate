@@ -1,5 +1,6 @@
-import { Redirect, Stack } from 'expo-router';
-import { useEffect } from 'react';
+import { Redirect, router, Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
@@ -26,6 +27,7 @@ export default function AppLayout() {
   return (
     <ActiveHouseholdProvider userId={session.user.id}>
       <HouseholdGate />
+      <NotificationRouter />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
     </ActiveHouseholdProvider>
   );
@@ -55,6 +57,44 @@ function HouseholdGate() {
   // Still loading the list: show a light placeholder rather than flashing
   // the dashboard with no household selected.
   if (!activeId && households.length === 0) return <LoadingScreen />;
+
+  return null;
+}
+
+/**
+ * Opens the task a push notification is about.
+ *
+ * The listener covers taps while the app is running; the hook also returns the
+ * response that launched a cold start. The identifier guard stops a re-render
+ * from navigating to the same task twice, and the response is cleared after
+ * handling so a later remount (sign-out/in) does not replay it.
+ */
+function NotificationRouter() {
+  const response = Notifications.useLastNotificationResponse();
+  const { activeId, households, select } = useActiveHousehold();
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!response) return;
+    const identifier = response.notification.request.identifier;
+    if (handled.current === identifier) return;
+    handled.current = identifier;
+
+    const data = response.notification.request.content.data as
+      | Record<string, unknown>
+      | undefined;
+    const taskId = typeof data?.taskId === 'string' ? data.taskId : null;
+    const householdId = typeof data?.householdId === 'string' ? data.householdId : null;
+
+    // The task may belong to a flat the user is not currently viewing. Switch
+    // first so members, timezone and history all come from the right flat.
+    if (householdId && householdId !== activeId && households.some((h) => h.id === householdId)) {
+      void select(householdId);
+    }
+
+    if (taskId) router.push(`/(app)/task/${taskId}`);
+    Notifications.clearLastNotificationResponse();
+  }, [response, activeId, households, select]);
 
   return null;
 }

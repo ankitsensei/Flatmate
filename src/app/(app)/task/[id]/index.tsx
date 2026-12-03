@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Pencil,
   SkipForward,
+  Trash2,
   Undo2,
   UserRound,
 } from '@/components/ui/icons';
@@ -34,6 +35,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { joinNames } from '@/lib/names';
 import { useMembers } from '@/lib/queries/household';
 import {
+  useDeleteTask,
   useManageRotation,
   useRotation,
   useSetTaskState,
@@ -66,7 +68,7 @@ import { CATEGORIES, type Member, type ScheduleType } from '@/types/domain';
  */
 
 type Period = 'all' | '30' | '7';
-type ConfirmKind = 'archive' | 'restore' | 'undo' | 'skip' | 'rotation';
+type ConfirmKind = 'archive' | 'restore' | 'delete' | 'undo' | 'skip' | 'rotation';
 type RotationAction = 'swap' | 'reassign';
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
@@ -103,6 +105,7 @@ export default function TaskDetailScreen() {
 
   const undoMutation = useUndoCompletion();
   const stateMutation = useSetTaskState();
+  const deleteMutation = useDeleteTask();
   const rotationMutation = useManageRotation();
 
   const [moreOpen, setMoreOpen] = useState(false);
@@ -121,6 +124,9 @@ export default function TaskDetailScreen() {
   // rotations manage their turn separately, and on-demand tasks are undated.
   const canReassign = !!task && task.state === 'active' &&
     (task.schedule_type === 'fixed_weekly' || task.schedule_type === 'daily_shared');
+
+  // Mirrors the database rule: an admin or the person who created the task.
+  const canDelete = !!task && (isAdmin || task.created_by === user?.id);
 
   // ── "Who did it last?" + stats ─────────────────────────────────────────────
   const completions = useMemo(
@@ -157,8 +163,13 @@ export default function TaskDetailScreen() {
     );
   }, [completions, period, memberFilter, today]);
 
-  const actionError = stateMutation.error ?? undoMutation.error ?? rotationMutation.error;
-  const mutationBusy = stateMutation.isPending || undoMutation.isPending || rotationMutation.isPending;
+  const actionError =
+    stateMutation.error ?? deleteMutation.error ?? undoMutation.error ?? rotationMutation.error;
+  const mutationBusy =
+    stateMutation.isPending ||
+    deleteMutation.isPending ||
+    undoMutation.isPending ||
+    rotationMutation.isPending;
 
   const currentTurnName = rotation
     ? memberName(members, rotation.current_member_id)
@@ -172,11 +183,15 @@ export default function TaskDetailScreen() {
 
   const handleConfirm = async () => {
     if (!task || !householdId || !confirm) return;
+    let deleted = false;
     try {
       if (confirm === 'archive') {
         await stateMutation.mutateAsync({ taskId: task.id, householdId, archived: true });
       } else if (confirm === 'restore') {
         await stateMutation.mutateAsync({ taskId: task.id, householdId, archived: false });
+      } else if (confirm === 'delete') {
+        await deleteMutation.mutateAsync({ taskId: task.id, householdId });
+        deleted = true;
       } else if (confirm === 'undo' && latest) {
         await undoMutation.mutateAsync({ completionId: latest.id, householdId });
       } else if (confirm === 'skip') {
@@ -190,6 +205,7 @@ export default function TaskDetailScreen() {
         });
       }
       resetConfirm();
+      if (deleted) router.replace('/(app)/(tabs)/tasks');
     } catch {
       // The message is shown in the banner; closing lets the user retry.
       resetConfirm();
@@ -234,6 +250,13 @@ export default function TaskDetailScreen() {
       message: 'It becomes active again and starts being scheduled from its start date.',
       confirmLabel: 'Restore',
       destructive: false,
+    };
+  } else if (confirm === 'delete') {
+    confirmConfig = {
+      title: 'Delete this task?',
+      message: `"${task?.title ?? 'This task'}" and all of its completions, assignments and rotation history are removed for everyone. This cannot be undone. To keep the history instead, archive it.`,
+      confirmLabel: 'Delete task',
+      destructive: true,
     };
   } else if (confirm === 'undo' && latest) {
     confirmConfig = {
@@ -601,6 +624,7 @@ export default function TaskDetailScreen() {
             <Pressable
               onPress={() => {
                 stateMutation.reset();
+                deleteMutation.reset();
                 undoMutation.reset();
                 rotationMutation.reset();
               }}
@@ -693,6 +717,18 @@ export default function TaskDetailScreen() {
             onPress={() => {
               setMoreOpen(false);
               setConfirm(task.state === 'active' ? 'archive' : 'restore');
+            }}
+          />
+        ) : null}
+
+        {canDelete && task ? (
+          <SheetAction
+            icon={<Trash2 size={17} color="#EF4444" />}
+            label="Delete task"
+            hint="Remove the task and its history permanently"
+            onPress={() => {
+              setMoreOpen(false);
+              setConfirm('delete');
             }}
           />
         ) : null}
