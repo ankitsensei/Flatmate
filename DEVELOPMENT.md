@@ -297,9 +297,18 @@ runs on Supabase (Supabase is PostgreSQL).
 - Push tokens are registered with the EAS `projectId` from `app.json`.
   Remote push needs a **development/release build** and FCM credentials;
   Expo Go on Android has not supported remote push since SDK 53.
+- **Android push also needs the Firebase client config.** A build without
+  `google-services.json` (and `expo.android.googleServicesFile` in `app.json`)
+  can install and run, but `getExpoPushTokenAsync` cannot return a token, so
+  `device_push_tokens` stays empty. See the FCM setup steps below.
 - Pinned by `70_delete_and_push.sql` (permissions, cascades, audit, recipients,
   opt-out, quiet hours, deep-link data), the new delete test in
   `task-detail.test.tsx`, and `npx tsc --noEmit` / `npx jest` (162 tests).
+- Verified on the Android emulator (3 Dec 2026): Profile/“Your flats” lists
+  `We4` once with no duplicate-key warning, Flat Settings opens and shows
+  `LEAVE WE4` without crashing, and deleting a disposable task through
+  More → Delete task removed the task and schedule, wrote the
+  `task_deleted` activity entry, and returned to Tasks with the count updated.
 
 ---
 
@@ -692,9 +701,20 @@ environment variables.
    applied to the hosted project (3 Dec 2026). `delete_task`, the push trigger,
    and the `pg_net` extension are live. The database currently has **0 push
    tokens**, because Expo Go on Android cannot register for remote push.
-7. **Remote push testing needs a development/release build** installed on a
-   physical device, with FCM credentials configured in EAS. Open the app once,
-   allow notifications, and check `device_push_tokens` gains a row. Expo Go
-   cannot receive remote push on Android since SDK 53; local daily reminders
-   still work there.
+7. **Android push setup is not finished yet.** The database side is live, but
+   the app has no Firebase client config, so no device can obtain a push
+   token. To enable it:
+   1. Create a Firebase project and add an Android app with package
+      `com.flatmate.app`.
+   2. Download `google-services.json` into the project root and add
+      `"googleServicesFile": "./google-services.json"` under `expo.android`
+      in `app.json` (the file is safe to commit).
+   3. In Firebase → Settings → Service accounts, generate a private key and
+      upload it with `npx eas-cli@latest credentials` → Android → Google
+      Service Account → FCM V1.
+   4. Rebuild (`preview` or `development`), install on a physical device,
+      allow notifications, and confirm a row appears in `device_push_tokens`.
+   Expo Go cannot receive remote push on Android since SDK 53; local daily
+   reminders still work there. **APK v10 was built before this setup**, so its
+   notifications will not arrive; a later build is required.
 8. EAS build/submission credentials when you ship (steps will be provided).
