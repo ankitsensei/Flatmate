@@ -597,18 +597,19 @@ download link you can send to anyone on Android.
 1. Log in to Expo (free account): `npx eas-cli@latest login`.
 2. The project is already linked (`extra.eas.projectId` in `app.json`).
 
-### Latest build (2 Dec 2026)
+### Latest build (3 Dec 2026)
 
-- **APK:** https://expo.dev/artifacts/eas/3L9nZRAsPE6aZCBpLRL6Mtl-1Kp7KTQTsjd938MgzZE.apk
-- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/9fe0218b-d1b1-4159-92c1-7041d02fb504
-- versionName `1.0.0`, versionCode `9`, commit `4cf871b`, 104 MB
+- **APK:** https://expo.dev/artifacts/eas/HEoVjzLsj_LJf5gEYMyOrrO0RZW_jRFqkISp8nX5L4U.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/ccf54100-f951-449d-83c3-f6742b166171
+- versionName `1.0.0`, versionCode `10`, commit `73e6cbb`, 104 MB
 - `com.flatmate.app`, minSdk 24 (Android 7.0+), targetSdk 36, signed
   release build, arm64-v8a + armeabi-v7a + x86 + x86_64
-- Verified inside the APK: adaptive foreground + monochrome layers, the
-  green-on-black legacy icon, splash background `#0F0F11`, coral splash logo,
-  and the live Supabase URL `amxtratgdmowqzmyvktq.supabase.co`
-- One commit after this build (`1ef4c95`) only changes how zero-completion
-  days are drawn in the 30-day Stats chart; everything else matches `main`.
+- Includes multi-flat switching, the exact past-completion picker,
+  admin/creator task deletion, and the completion-push database hook.
+- **Push notifications will not arrive from this APK yet:** it has no Firebase
+  client config (`google-services.json`) or FCM credential. The database side
+  is live; finish the FCM steps above and rebuild.
+- Previous build (v9): https://expo.dev/artifacts/eas/3L9nZRAsPE6aZCBpLRL6Mtl-1Kp7KTQTsjd938MgzZE.apk
 
 ### Build the APK
 
