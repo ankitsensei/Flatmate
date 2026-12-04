@@ -29,9 +29,20 @@ export function useHouseholds(userId: string | null | undefined) {
         .order('joined_at', { ascending: true });
 
       if (error) throw new Error(toUserMessage(error));
-      return ((data ?? []) as unknown as { role: HouseholdRole; household: Household }[])
-        .filter((row) => row.household)
-        .map((row) => ({ ...row.household, role: row.role }));
+
+      // One membership per flat is enforced in the database, but a malformed
+      // embed or an old cached response must never reach the UI twice: the
+      // switcher keys rows by household id, so duplicates break React keys.
+      const rows = (data ?? []) as unknown as {
+        role: HouseholdRole;
+        household: Household | null;
+      }[];
+      const byId = new Map<string, MyHousehold>();
+      for (const row of rows) {
+        if (!row.household) continue;
+        byId.set(row.household.id, { ...row.household, role: row.role });
+      }
+      return [...byId.values()];
     },
   });
 }

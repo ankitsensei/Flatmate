@@ -125,8 +125,9 @@ export default function TaskDetailScreen() {
   const canReassign = !!task && task.state === 'active' &&
     (task.schedule_type === 'fixed_weekly' || task.schedule_type === 'daily_shared');
 
-  // Mirrors the database rule: an admin or the person who created the task.
-  const canDelete = !!task && (isAdmin || task.created_by === user?.id);
+  // Permanent deletion is an admin decision. Members can still edit a task,
+  // but only an admin can remove it for the whole flat.
+  const canDelete = !!task && isAdmin;
 
   // ── "Who did it last?" + stats ─────────────────────────────────────────────
   const completions = useMemo(
@@ -253,9 +254,9 @@ export default function TaskDetailScreen() {
     };
   } else if (confirm === 'delete') {
     confirmConfig = {
-      title: 'Delete this task?',
+      title: 'Delete this task permanently?',
       message: `"${task?.title ?? 'This task'}" and all of its completions, assignments and rotation history are removed for everyone. This cannot be undone. To keep the history instead, archive it.`,
-      confirmLabel: 'Delete task',
+      confirmLabel: 'Delete forever',
       destructive: true,
     };
   } else if (confirm === 'undo' && latest) {
@@ -646,6 +647,27 @@ export default function TaskDetailScreen() {
         {rotationBlock}
 
         {historyQuery.isPending ? null : historyBlock}
+
+        {isAdmin ? (
+          <View className="gap-2.5 rounded-lg border border-error/25 bg-error/5 p-4">
+            <View className="flex-row items-center gap-2">
+              <Trash2 size={16} color="#EF4444" />
+              <AppText variant="subheading">Danger zone</AppText>
+            </View>
+            <Muted className="text-2xs leading-4">
+              Deleting removes this task, its schedule and every completion for everyone. To keep
+              the history instead, archive it from the actions menu.
+            </Muted>
+            <Button
+              variant="danger"
+              fullWidth
+              icon={<Trash2 size={16} color="#EF4444" />}
+              onPress={() => setConfirm('delete')}
+            >
+              Delete task permanently
+            </Button>
+          </View>
+        ) : null}
       </>
     );
   }
@@ -761,8 +783,8 @@ export default function TaskDetailScreen() {
 
         {!isAdmin ? (
           <Muted className="text-2xs">
-            Only flat admins can archive tasks or change rotations — ask an admin if you need one
-            of those.
+            Only flat admins can create or delete tasks, archive them, or change rotations — ask
+            an admin if you need one of those.
           </Muted>
         ) : null}
       </Sheet>

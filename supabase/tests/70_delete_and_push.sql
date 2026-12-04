@@ -5,6 +5,34 @@ select public.test_reset();
 select public.test_seed();
 select public.test_household('77770000-0000-0000-0000-000000000007', 'Notifications Flat');
 
+-- ── only admins can create tasks ────────────────────────────────────────────
+-- save_task is SECURITY DEFINER, so it bypasses RLS. The insert trigger is
+-- what stops a normal member from creating a task.
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+set role authenticated;
+
+do $$
+declare
+  v_h uuid := '77770000-0000-0000-0000-000000000007';
+begin
+  begin
+    perform public.save_task(
+      p_household_id => v_h,
+      p_title => 'Anmol tries to create',
+      p_category => 'other',
+      p_schedule_type => 'on_demand',
+      p_config => '{}'::jsonb
+    );
+    raise exception 'ASSERTION FAILED: a normal member created a task';
+  exception
+    when others then
+      if sqlerrm not like '%not_authorized%' then
+        raise;
+      end if;
+  end;
+end
+$$;
+
 -- ── create a completion that should notify the other flatmates ───────────────
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set role authenticated;
@@ -244,25 +272,61 @@ begin
 end
 $$;
 
--- A non-admin creator can still delete their own task.
-set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+-- A non-admin cannot delete even a task they created before the rule changed.
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 
 do $$
 declare
-  v_h      uuid := '77770000-0000-0000-0000-000000000007';
-  v_task   uuid;
-  v_result jsonb;
+  v_h    uuid := '77770000-0000-0000-0000-000000000007';
+  v_task uuid;
 begin
   select (public.save_task(
     p_household_id => v_h,
-    p_title => 'Anmol''s task',
+    p_title => 'Anmol''s old task',
     p_category => 'other',
     p_schedule_type => 'on_demand',
     p_config => '{}'::jsonb
   ) ->> 'id')::uuid into v_task;
 
+  perform set_config('test.creator_task', v_task::text, false);
+end
+$$;
+
+-- Simulate a task created before creation became admin-only.
+reset role;
+update public.tasks
+set created_by = '33333333-3333-3333-3333-333333333333'
+where id = current_setting('test.creator_task')::uuid;
+
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+set role authenticated;
+
+do $$
+declare
+  v_task uuid := current_setting('test.creator_task')::uuid;
+begin
+  begin
+    perform public.delete_task(v_task);
+    raise exception 'ASSERTION FAILED: a non-admin creator deleted their own task';
+  exception
+    when others then
+      if sqlerrm not like '%not_authorized%' then
+        raise;
+      end if;
+  end;
+end
+$$;
+
+-- The admin can still remove it.
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+
+do $$
+declare
+  v_task   uuid := current_setting('test.creator_task')::uuid;
+  v_result jsonb;
+begin
   v_result := public.delete_task(v_task);
   perform public.assert_eq((v_result ->> 'id')::uuid, v_task,
-                           'a non-admin creator can delete their own task');
+                           'an admin can delete a task created by a member');
 end
 $$;

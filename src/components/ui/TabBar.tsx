@@ -13,9 +13,11 @@ import {
   User,
   type LucideIcon,
 } from '@/components/ui/icons';
+import { useActiveHousehold } from '@/lib/household/active-household';
 
 /**
- * Bottom navigation: four destinations plus a raised coral FAB in the middle.
+ * Bottom navigation: four destinations plus a raised coral FAB in the middle
+ * for household admins (task creation is admin-only).
  *
  * Activity is intentionally absent — it is the flat's audit trail, reached
  * from the Home feed header rather than treated as a primary destination.
@@ -34,7 +36,9 @@ const TABS: { name: TabName; label: string; Icon: LucideIcon }[] = [
 
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { households, activeId } = useActiveHousehold();
   const activeName = state.routes[state.index]?.name;
+  const isAdmin = households.find((h) => h.id === activeId)?.role === 'admin';
 
   const renderTab = ({ name, label, Icon }: (typeof TABS)[number]) => {
     const route = state.routes.find((r) => r.name === name);
@@ -70,20 +74,22 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       <View className="flex-row items-end px-2 pt-1">
         {TABS.slice(0, 2).map(renderTab)}
 
-        <View className="flex-1 items-center">
-          <Pressable
-            onPress={() => router.push('/task/new')}
-            accessibilityRole="button"
-            accessibilityLabel="New task"
-            style={AURA}
-            className="-mt-7 h-14 w-14 items-center justify-center rounded-full border-4 border-background bg-primary active:opacity-80"
-          >
-            <Plus size={26} color="#1A1A1C" />
-          </Pressable>
-          <Text className="mt-1 font-label text-3xs uppercase tracking-[1px] text-primary">
-            New
-          </Text>
-        </View>
+        {isAdmin ? (
+          <View className="flex-1 items-center">
+            <Pressable
+              onPress={() => router.push('/task/new')}
+              accessibilityRole="button"
+              accessibilityLabel="New task"
+              style={AURA}
+              className="-mt-7 h-14 w-14 items-center justify-center rounded-full border-4 border-background bg-primary active:opacity-80"
+            >
+              <Plus size={26} color="#1A1A1C" />
+            </Pressable>
+            <Text className="mt-1 font-label text-3xs uppercase tracking-[1px] text-primary">
+              New
+            </Text>
+          </View>
+        ) : null}
 
         {TABS.slice(2).map(renderTab)}
       </View>

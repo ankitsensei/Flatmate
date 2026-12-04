@@ -39,7 +39,17 @@ export function ActiveHouseholdProvider({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
 
-  const households = useMemo(() => householdsQuery.data ?? [], [householdsQuery.data]);
+  // The query already de-duplicates, but this provider is the single source
+  // every screen reads from. De-duplicating again here means a stale cache or
+  // malformed response can never produce two rows with the same React key in
+  // the flat switcher.
+  const households = useMemo(() => {
+    const byId = new Map<string, MyHousehold>();
+    for (const household of householdsQuery.data ?? []) {
+      if (!byId.has(household.id)) byId.set(household.id, household);
+    }
+    return [...byId.values()];
+  }, [householdsQuery.data]);
 
   // Restore the remembered household once.
   useEffect(() => {

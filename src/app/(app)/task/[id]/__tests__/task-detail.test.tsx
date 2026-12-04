@@ -177,8 +177,16 @@ function mutation() {
   return { mutateAsync: jest.fn(async () => ({})), isPending: false, reset: jest.fn(), error: null };
 }
 
-function stub(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
-  mockTask.mockReturnValue(query(task(scheduleType)));
+function stub(
+  scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly',
+  role: 'admin' | 'member' = 'admin',
+  viewerId = ANKIT,
+) {
+  const taskUnderTest = task(scheduleType);
+  // A member may be looking at a task they created before creation became
+  // admin-only; that must not resurrect a delete button for them.
+  taskUnderTest.created_by = viewerId;
+  mockTask.mockReturnValue(query(taskUnderTest));
   mockHistory.mockReturnValue(query([completion]));
   mockRotation.mockReturnValue(
     query(
@@ -198,9 +206,9 @@ function stub(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
   );
   mockMembers.mockReturnValue(query(members));
   mockHousehold.mockReturnValue({
-    active: { id: HOUSEHOLD, name: 'We4', timezone: 'Asia/Kolkata', role: 'admin' },
+    active: { id: HOUSEHOLD, name: 'We4', timezone: 'Asia/Kolkata', role },
     activeId: HOUSEHOLD,
-    households: [{ id: HOUSEHOLD, name: 'We4', role: 'admin' }],
+    households: [{ id: HOUSEHOLD, name: 'We4', role }],
     needsHousehold: false,
   });
   mockMaterialize.mockReturnValue(query(null));
@@ -212,7 +220,7 @@ function stub(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
   mockManage.mockReturnValue(mutation());
   mockComplete.mockReturnValue(mutation());
   mockDelete.mockReturnValue(mutation());
-  mockAuth.mockReturnValue({ user: { id: ANKIT }, profile: null });
+  mockAuth.mockReturnValue({ user: { id: viewerId }, profile: null });
   mockOffline.mockReturnValue({ isOnline: true, pendingCount: 0, refresh: jest.fn() });
 }
 
@@ -272,11 +280,37 @@ describe('TaskDetailScreen', () => {
 
     await fireEvent.press(await screen.findByLabelText('More task actions'));
     await fireEvent.press(await screen.findByText('Delete task'));
-    expect(await screen.findByText('Delete this task?')).toBeTruthy();
-    await fireEvent.press(await screen.findByText('Delete task'));
+    expect(await screen.findByText('Delete this task permanently?')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('Delete forever'));
 
     expect(mutateAsync).toHaveBeenCalledWith({ taskId: 'task-1', householdId: HOUSEHOLD });
     expect(router.replace).toHaveBeenCalledWith('/(app)/(tabs)/tasks');
+  });
+
+  it('shows a visible delete button in the danger zone for admins', async () => {
+    stub('daily_shared');
+
+    await render(<TaskDetailScreen />);
+
+    expect(await screen.findByText('Danger zone')).toBeTruthy();
+    expect(screen.getByText('Delete task permanently')).toBeTruthy();
+  });
+
+  it('hides every delete affordance from non-admin members, even the creator', async () => {
+    stub('daily_shared', 'member', ASHISH);
+
+    await render(<TaskDetailScreen />);
+
+    expect(await screen.findByText('Breakfast')).toBeTruthy();
+    expect(screen.queryByText('Danger zone')).toBeNull();
+    expect(screen.queryByText('Delete task permanently')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('More task actions'));
+    expect(await screen.findByText('Edit task')).toBeTruthy();
+    expect(screen.queryByText('Delete task')).toBeNull();
+    expect(
+      screen.getByText(/Only flat admins can create or delete tasks/),
+    ).toBeTruthy();
   });
 
   it('logs a completion for a past date from the detail screen', async () => {

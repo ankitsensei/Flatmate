@@ -6,10 +6,11 @@ import { AppText, Muted } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen } from '@/components/ui/Screen';
+import { Confirm } from '@/components/ui/Sheet';
 import { TaskForm } from '@/components/task/TaskForm';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useMembers } from '@/lib/queries/household';
-import { useSaveTask, useTask, type TaskWithSchedule } from '@/lib/queries/tasks';
+import { useDeleteTask, useSaveTask, useTask, type TaskWithSchedule } from '@/lib/queries/tasks';
 import { buildScheduleConfig, parseScheduleConfig } from '@/lib/scheduling/config';
 import type { TaskFormValues } from '@/lib/validation/task';
 import { ClipboardList } from '@/components/ui/icons';
@@ -26,11 +27,14 @@ export default function EditTaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const taskId = Array.isArray(id) ? id[0] : id;
 
-  const { active, activeId } = useActiveHousehold();
+  const { active, activeId, households } = useActiveHousehold();
+  const isAdmin = households.find((h) => h.id === activeId)?.role === 'admin';
   const membersQuery = useMembers(activeId);
   const taskQuery = useTask(taskId);
   const saveTask = useSaveTask();
+  const deleteTask = useDeleteTask();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const task = taskQuery.data as TaskWithSchedule | undefined;
   const members = membersQuery.data ?? [];
@@ -64,7 +68,12 @@ export default function EditTaskScreen() {
       ? taskQuery.error.message
       : 'Task not found.'
     : null;
-  const error = submitError ?? queryError;
+  const deleteError = deleteTask.error
+    ? deleteTask.error instanceof Error
+      ? deleteTask.error.message
+      : 'Could not delete the task.'
+    : null;
+  const error = submitError ?? queryError ?? deleteError;
 
   const submit = async (values: TaskFormValues) => {
     if (!task || !activeId) return;
@@ -88,6 +97,18 @@ export default function EditTaskScreen() {
       router.back();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not save the task.');
+    }
+  };
+
+  const remove = async () => {
+    if (!task || !activeId) return;
+    try {
+      await deleteTask.mutateAsync({ taskId: task.id, householdId: activeId });
+      setConfirmDelete(false);
+      router.replace('/(app)/(tabs)/tasks');
+    } catch {
+      // The banner above shows the database's message; keep the user here.
+      setConfirmDelete(false);
     }
   };
 
@@ -137,12 +158,26 @@ export default function EditTaskScreen() {
           submitLabel="Save changes"
           submitting={saveTask.isPending}
           onSubmit={submit}
+          onDelete={isAdmin ? () => setConfirmDelete(true) : undefined}
         />
       ) : (
         <AppText variant="body" className="text-on-surface-variant">
           Preparing the form…
         </AppText>
       )}
+
+      {confirmDelete && task ? (
+        <Confirm
+          visible
+          title="Delete this task permanently?"
+          message={`"${task.title}" and all of its completions, assignments and rotation history are removed for everyone. This cannot be undone. To keep the history instead, archive it.`}
+          confirmLabel="Delete forever"
+          destructive
+          loading={deleteTask.isPending}
+          onConfirm={() => void remove()}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

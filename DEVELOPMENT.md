@@ -59,8 +59,9 @@ runs on Supabase (Supabase is PostgreSQL).
 | `00008_cover_and_swap.sql` | `assignment_covers` audit table, `cover_assignment`, `swap_assignment_members` |
 | `00009_shared_completion_visibility.sql` | activity summaries name every participant; `household_stats` exposes `participations` |
 | `00010_performed_at.sql` | exact `performed_at` timestamp, 1-year past completions, activity payload time |
-| `00011_task_delete.sql` | admin/creator-only `delete_task`, with an audit entry that outlives the task |
+| `00011_task_delete.sql` | permanent `delete_task`, with an audit entry that outlives the task |
 | `00012_completion_push.sql` | pg_net push to other flatmates when a task is completed, with preferences and quiet hours |
+| `00013_admin_task_management.sql` | admin-only task creation and deletion (trigger + RLS + `delete_task`) |
 
 **Key architectural decisions (explained simply)**
 
@@ -91,7 +92,7 @@ runs on Supabase (Supabase is PostgreSQL).
 | `40_completions.sql` | assigned vs completed vs contributed, duplicates, corrections |
 | `50_stats.sql` | fair-share math, overdue detection, activity feed |
 | `60_coverage.sql` | cover / swap of one occurrence, audit trail, guard rails, RLS |
-| `70_delete_and_push.sql` | delete permissions/cascades/audit, push recipients, opt-outs, quiet hours, deep-link payload |
+| `70_delete_and_push.sql` | admin-only create/delete permissions, cascades, audit, push recipients, opt-outs, quiet hours, deep-link payload |
 | `90_concurrency.sh` | **simultaneous** completion requests racing in parallel |
 
 **Verified**
@@ -271,16 +272,27 @@ runs on Supabase (Supabase is PostgreSQL).
   timezone round-trip tests in `scheduling.test.ts`, and
   `40_completions.sql`.
 
-**Delete a task + completion notifications (3 Dec 2026)**
+**Task deletion, admin-only management + completion notifications (3–5 Dec 2026)**
 
-- **Delete task** is in the task detail **More** sheet for flat admins and the
-  task's creator. It opens a destructive confirmation that spells out what
-  disappears: the task, its schedule, assignments, completions, contributors
-  and rotation history. Archiving remains the safe option and keeps history.
-- The database enforces the same rule as the UI (`delete_task`), logs
-  `deleted the task "…"` to Activity before the row disappears, and lets
-  foreign-key cascades clean up everything else. `entity_id` deliberately has
-  no FK so the audit entry survives.
+- **Delete task** is now admin-only. Admins see a visible **Danger zone** on
+  the task detail page as well as **Delete task** in the **More** sheet; both
+  open a destructive confirmation that spells out what disappears: the task,
+  its schedule, assignments, completions, contributors and rotation history.
+  Archiving remains the safe option and keeps history. The edit form also
+  offers delete to admins.
+- **Creating tasks is admin-only too.** The New FAB, the Tasks header button,
+  empty-state create actions and `/task/new` are hidden or blocked for
+  ordinary members, so the app never offers an action the database will
+  reject.
+- The database enforces the same rules: a `BEFORE INSERT` trigger on `tasks`
+  (needed because `save_task` is `SECURITY DEFINER`), admin-only
+  `tasks_insert` / `tasks_delete` policies, and an admin-only `delete_task`.
+  Deletion logs `deleted the task "…"` to Activity before the row disappears,
+  and foreign-key cascades clean up everything else. `entity_id` deliberately
+  has no FK so the audit entry survives.
+- The flat switcher and the active-household provider both de-duplicate by
+  household id, so even a stale or malformed response cannot render two rows
+  with the same React key (`We4` appears once).
 - **Completing a task now pushes the other flatmates.** A trigger on
   `task_completions` builds one message per other member and posts the batch
   to Expo's push service through `pg_net` after the transaction commits.
@@ -301,14 +313,16 @@ runs on Supabase (Supabase is PostgreSQL).
   `google-services.json` (and `expo.android.googleServicesFile` in `app.json`)
   can install and run, but `getExpoPushTokenAsync` cannot return a token, so
   `device_push_tokens` stays empty. See the FCM setup steps below.
-- Pinned by `70_delete_and_push.sql` (permissions, cascades, audit, recipients,
-  opt-out, quiet hours, deep-link data), the new delete test in
-  `task-detail.test.tsx`, and `npx tsc --noEmit` / `npx jest` (162 tests).
-- Verified on the Android emulator (3 Dec 2026): Profile/“Your flats” lists
-  `We4` once with no duplicate-key warning, Flat Settings opens and shows
-  `LEAVE WE4` without crashing, and deleting a disposable task through
-  More → Delete task removed the task and schedule, wrote the
-  `task_deleted` activity entry, and returned to Tasks with the count updated.
+- Pinned by `70_delete_and_push.sql` (admin-only create/delete permissions,
+  cascades, audit, recipients, opt-out, quiet hours, deep-link data), the
+  delete/danger-zone and non-admin assertions in `task-detail.test.tsx`, the
+  non-admin create assertions in `tasks.test.tsx`, and `npx tsc --noEmit` /
+  `npx jest` (165 tests).
+- Verified on the Android emulator (5 Dec 2026): the task detail page shows the
+  **Danger zone** with **Delete task permanently**, and the confirmation reads
+  **Delete forever**. The admin-only create/delete rules were also applied to
+  the hosted project and verified in `pg_trigger` / `pg_policies` /
+  `pg_get_functiondef`.
 
 ---
 
@@ -410,7 +424,7 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
 
 Notes:
 
-- This file is `00001 → 00012` concatenated in order, byte-for-byte, plus a
+- This file is `00001 → 00013` concatenated in order, byte-for-byte, plus a
   guard that **stops a second run** before it can damage anything. So it is
   safe to paste once and re-paste only if the first run failed midway.
 - Verified locally: applied to a fresh empty database, the full SQL suite
@@ -435,8 +449,9 @@ Notes:
    | 8 | `00008_cover_and_swap.sql` | `assignment_covers` audit table + `cover_assignment` / `swap_assignment_members` |
    | 9 | `00009_shared_completion_visibility.sql` | activity summaries + `participations` in `household_stats` |
    | 10 | `00010_performed_at.sql` | exact performed-at time + 1-year backfill |
-   | 11 | `00011_task_delete.sql` | `delete_task` for admins/creators + audit entry |
+   | 11 | `00011_task_delete.sql` | permanent `delete_task` + audit entry |
    | 12 | `00012_completion_push.sql` | pg_net completion pushes + preferences/quiet hours |
+   | 13 | `00013_admin_task_management.sql` | admin-only task creation and deletion |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -557,16 +572,18 @@ project.
 
 ### If Delete task is missing or completing a task does not notify anyone
 
-Two migrations add these features:
+Three migrations add these features:
 
-- **`00011_task_delete.sql`** — `delete_task` for admins/creators.
+- **`00011_task_delete.sql`** — permanent `delete_task` with an audit entry.
 - **`00012_completion_push.sql`** — the completion trigger, recipient query,
   and `pg_net` delivery.
+- **`00013_admin_task_management.sql`** — restricts task creation and deletion
+  to household admins.
 
-Paste both into the SQL Editor and run them. `00012` enables `pg_net` when the
-extension is available (it is on Supabase). It is safe to re-run
-(`create or replace`, `drop trigger if exists`, and `create extension if not
-exists`).
+Paste all three into the SQL Editor and run them. `00012` enables `pg_net` when
+the extension is available (it is on Supabase). They are safe to re-run
+(`create or replace`, `drop trigger if exists`, `drop policy if exists`, and
+`create extension if not exists`).
 
 Notifications only reach members who have a registered device token. Tokens
 are created by opening the app on a **development/release build** and allowing
@@ -577,7 +594,7 @@ not inside their quiet hours.
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
-all twelve files from this machine with `psql` and re-verify every table for
+all thirteen files from this machine with `psql` and re-verify every table for
 you. Rotate the password afterwards if you prefer.
 
 ### Option C — Supabase CLI
@@ -702,7 +719,11 @@ environment variables.
    applied to the hosted project (3 Dec 2026). `delete_task`, the push trigger,
    and the `pg_net` extension are live. The database currently has **0 push
    tokens**, because Expo Go on Android cannot register for remote push.
-7. **Android push setup is not finished yet.** The database side is live, but
+7. **[x] Done** — `00013_admin_task_management.sql` applied to the hosted
+   project (5 Dec 2026). Task creation and deletion are now admin-only in both
+   the database and the app; the detail page shows a visible **Danger zone**
+   delete button to admins.
+8. **Android push setup is not finished yet.** The database side is live, but
    the app has no Firebase client config, so no device can obtain a push
    token. To enable it:
    1. Create a Firebase project and add an Android app with package
@@ -718,4 +739,4 @@ environment variables.
    Expo Go cannot receive remote push on Android since SDK 53; local daily
    reminders still work there. **APK v10 was built before this setup**, so its
    notifications will not arrive; a later build is required.
-8. EAS build/submission credentials when you ship (steps will be provided).
+9. EAS build/submission credentials when you ship (steps will be provided).

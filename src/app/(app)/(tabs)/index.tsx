@@ -54,7 +54,8 @@ import type { Member } from '@/types/domain';
  */
 export default function DashboardScreen() {
   const { user, profile } = useAuth();
-  const { active, activeId } = useActiveHousehold();
+  const { active, activeId, households } = useActiveHousehold();
+  const isAdmin = households.find((h) => h.id === activeId)?.role === 'admin';
   const queryClient = useQueryClient();
 
   const today = todayIn(active?.timezone ?? 'Asia/Kolkata');
@@ -273,9 +274,13 @@ export default function DashboardScreen() {
         <EmptyState
           icon={CheckCircle2}
           title="Nothing scheduled today"
-          message="Your flat has no dated chores for today. Add a task or enjoy the day off."
-          actionLabel="Create a task"
-          onAction={() => router.push('/(app)/task/new')}
+          message={
+            isAdmin
+              ? 'Your flat has no dated chores for today. Add a task or enjoy the day off.'
+              : 'Your flat has no dated chores for today. Enjoy the day off — a flat admin can add one.'
+          }
+          actionLabel={isAdmin ? 'Create a task' : undefined}
+          onAction={isAdmin ? () => router.push('/(app)/task/new') : undefined}
         />
       ) : (
         <View className="gap-2.5">

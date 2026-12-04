@@ -197,4 +197,21 @@ describe('TasksScreen — schedule filters', () => {
     await fireEvent.press(screen.getByText('Show active tasks'));
     expect(await screen.findByText('Take out the trash')).toBeTruthy();
   });
+
+  it('hides create actions from non-admin members', async () => {
+    mockHousehold.mockReturnValue({
+      active: { id: HOUSEHOLD, name: 'We4', timezone: 'Asia/Kolkata', role: 'member' },
+      activeId: HOUSEHOLD,
+      households: [{ id: HOUSEHOLD, name: 'We4', role: 'member' }],
+      needsHousehold: false,
+    });
+    mockTasks.mockReturnValue(query([]));
+
+    await render(<TasksScreen />);
+
+    expect(await screen.findByText('No tasks yet')).toBeTruthy();
+    expect(screen.queryByLabelText('Create a new task')).toBeNull();
+    expect(screen.queryByText('Create a task')).toBeNull();
+    expect(screen.getByText(/A flat admin can add the first one/)).toBeTruthy();
+  });
 });

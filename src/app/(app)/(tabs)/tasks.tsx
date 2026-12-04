@@ -55,7 +55,8 @@ const STATE_OPTIONS: { value: StateFilter; label: string }[] = [
 
 export default function TasksScreen() {
   const { user } = useAuth();
-  const { active, activeId } = useActiveHousehold();
+  const { active, activeId, households } = useActiveHousehold();
+  const isAdmin = households.find((h) => h.id === activeId)?.role === 'admin';
 
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>('all');
   const [stateFilter, setStateFilter] = useState<StateFilter>('active');
@@ -208,13 +209,23 @@ export default function TasksScreen() {
           message={
             stateFilter === 'archived'
               ? 'Tasks you archive leave the active list and wait here. Archive one from its detail screen to see it appear.'
-              : 'Every chore your flat shares lives here. Add the first one and choose who does it and when.'
+              : isAdmin
+                ? 'Every chore your flat shares lives here. Add the first one and choose who does it and when.'
+                : 'Every chore your flat shares lives here. A flat admin can add the first one and choose who does it and when.'
           }
-          actionLabel={stateFilter === 'archived' ? 'Back to active tasks' : 'Create a task'}
+          actionLabel={
+            stateFilter === 'archived'
+              ? 'Back to active tasks'
+              : isAdmin
+                ? 'Create a task'
+                : undefined
+          }
           onAction={
             stateFilter === 'archived'
               ? () => setStateFilter('active')
-              : () => router.push('/(app)/task/new')
+              : isAdmin
+                ? () => router.push('/(app)/task/new')
+                : undefined
           }
         />
       );
@@ -284,15 +295,17 @@ export default function TasksScreen() {
       title="Tasks"
       subtitle={subtitle}
       right={
-        <Pressable
-          onPress={() => router.push('/(app)/task/new')}
-          accessibilityRole="button"
-          accessibilityLabel="Create a new task"
-          hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
-        >
-          <Plus size={18} color="#1A1A1C" />
-        </Pressable>
+        isAdmin ? (
+          <Pressable
+            onPress={() => router.push('/(app)/task/new')}
+            accessibilityRole="button"
+            accessibilityLabel="Create a new task"
+            hitSlop={8}
+            className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
+          >
+            <Plus size={18} color="#1A1A1C" />
+          </Pressable>
+        ) : null
       }
     >
       <View className="gap-3">
