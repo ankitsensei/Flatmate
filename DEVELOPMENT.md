@@ -651,7 +651,21 @@ download link you can send to anyone on Android.
 1. Log in to Expo (free account): `npx eas-cli@latest login`.
 2. The project is already linked (`extra.eas.projectId` in `app.json`).
 
-### Latest build (3 Dec 2026)
+### Latest builds
+
+**v11 — admin-only task create/delete (5 Dec 2026)**
+
+- **APK:** https://expo.dev/artifacts/eas/V-Y9ztgiEGSU_YOzeTALJsVOfcD3ySiO5u9mjTheRQE.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/85ed2b9c-e03e-440f-b9d7-e384c3bbffcc
+- versionName `1.0.0`, versionCode `11`, commit `0486f74`, 108.6 MB
+- Universal APK (`preview` profile): arm64-v8a + armeabi-v7a + x86 + x86_64
+- Includes the admin-only create/delete trigger and policies, the task-detail
+  **Danger zone**, and the household de-duplication fix.
+- **Push notifications still will not arrive from this APK:** it has no
+  Firebase client config (`google-services.json`) or FCM credential. The
+  database side is live; finish the FCM steps above and rebuild.
+
+**v10 — multi-flat, past completions, deletion (3 Dec 2026)**
 
 - **APK:** https://expo.dev/artifacts/eas/HEoVjzLsj_LJf5gEYMyOrrO0RZW_jRFqkISp8nX5L4U.apk
 - **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/ccf54100-f951-449d-83c3-f6742b166171
@@ -660,10 +674,8 @@ download link you can send to anyone on Android.
   release build, arm64-v8a + armeabi-v7a + x86 + x86_64
 - Includes multi-flat switching, the exact past-completion picker,
   admin/creator task deletion, and the completion-push database hook.
-- **Push notifications will not arrive from this APK yet:** it has no Firebase
-  client config (`google-services.json`) or FCM credential. The database side
-  is live; finish the FCM steps above and rebuild.
 - Previous build (v9): https://expo.dev/artifacts/eas/3L9nZRAsPE6aZCBpLRL6Mtl-1Kp7KTQTsjd938MgzZE.apk
+
 
 ### Build the APK
 
