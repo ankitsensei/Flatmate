@@ -531,6 +531,9 @@ export function useSaveTask() {
       void qc.invalidateQueries({ queryKey: qk.tasks(vars.householdId) });
       void qc.invalidateQueries({ queryKey: ['assignments', vars.householdId] });
       void qc.invalidateQueries({ queryKey: ['activity', vars.householdId] });
+      // Saving can change rotation members, so refresh both the detail state
+      // and the "whose turn" list even though they are cached for 5 minutes.
+      void qc.invalidateQueries({ queryKey: ['rotation'] });
       if (vars.taskId) void qc.invalidateQueries({ queryKey: qk.task(vars.taskId) });
     },
   });
@@ -550,6 +553,7 @@ export function useSetTaskState() {
       void qc.invalidateQueries({ queryKey: ['tasks', vars.householdId] });
       void qc.invalidateQueries({ queryKey: qk.task(vars.taskId) });
       void qc.invalidateQueries({ queryKey: ['assignments', vars.householdId] });
+      void qc.invalidateQueries({ queryKey: ['rotation'] });
     },
   });
 }
@@ -693,7 +697,7 @@ export function useManageRotation() {
       };
     },
     onSuccess: (_d, vars) => {
-      void qc.invalidateQueries({ queryKey: qk.rotation(vars.taskId) });
+      void qc.invalidateQueries({ queryKey: ['rotation'] });
       void qc.invalidateQueries({ queryKey: ['tasks', vars.householdId] });
       void qc.invalidateQueries({ queryKey: ['activity', vars.householdId] });
       void qc.invalidateQueries({ queryKey: ['history', vars.taskId] });
