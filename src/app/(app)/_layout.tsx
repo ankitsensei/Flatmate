@@ -39,16 +39,22 @@ function HouseholdGate() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
-  // Register the push token in the background — never blocks the UI.
+  // Register the push token in the background — after the first screen has
+  // painted, so the permission prompt and token request never compete with
+  // the dashboard's own queries.
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    void (async () => {
-      if (cancelled) return;
-      await registerForPush(userId);
-    })();
+    const handle = requestIdleCallback(
+      () => {
+        if (cancelled) return;
+        void registerForPush(userId);
+      },
+      { timeout: 5_000 },
+    );
     return () => {
       cancelled = true;
+      cancelIdleCallback(handle);
     };
   }, [userId]);
 

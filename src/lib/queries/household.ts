@@ -16,6 +16,9 @@ export function useHouseholds(userId: string | null | undefined) {
   return useQuery({
     queryKey: qk.households(userId ?? 'anonymous'),
     enabled: !!userId,
+    // The flat list only changes when the user joins/leaves or an admin
+    // renames the flat; those mutations invalidate this key explicitly.
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<MyHousehold[]> => {
       const { data, error } = await supabase
         .from('household_members')
@@ -52,6 +55,8 @@ export function useMembers(householdId: string | null | undefined) {
   return useQuery({
     queryKey: qk.members(householdId ?? ''),
     enabled: !!householdId,
+    // Membership changes are rare and invalidate this key when they happen.
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<Member[]> => {
       const { data, error } = await supabase
         .from('household_members')

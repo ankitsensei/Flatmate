@@ -3,12 +3,13 @@
 // the web build ships unstyled.
 import '../global.css';
 
-import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
-import {
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+// Import each weight from its own subpath. Importing from the package root
+// pulls every weight (and italic) into the bundle, even though the app only
+// uses these four.
+import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, ThemeProvider, Slot } from 'expo-router';
@@ -20,7 +21,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/lib/auth/AuthProvider';
-import { initMonitoring } from '@/lib/monitoring';
 import { palette } from '@/config/theme';
 
 /**
@@ -38,7 +38,6 @@ import { palette } from '@/config/theme';
  */
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
-initMonitoring();
 
 // Pin the scheme before the first frame to avoid a light flash.
 colorScheme.set('dark');
@@ -46,8 +45,10 @@ colorScheme.set('dark');
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
+      // Day data and activity change often; reference data (households,
+      // members, tasks) opts into a longer window in its own hook.
+      staleTime: 60_000,
+      gcTime: 30 * 60_000,
       retry: (failureCount, error) => {
         // Never retry a permission or validation error — it will not change.
         const message = error instanceof Error ? error.message : '';

@@ -40,6 +40,8 @@ export function useTasks(householdId: string | null | undefined, includeArchived
   return useQuery({
     queryKey: [...qk.tasks(householdId ?? ''), includeArchived],
     enabled: !!householdId,
+    // Task edits invalidate this key; ordinary tab switches should not.
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<TaskWithSchedule[]> => {
       let query = supabase
         .from('tasks')
@@ -65,6 +67,7 @@ export function useTask(taskId: string | null | undefined) {
   return useQuery({
     queryKey: qk.task(taskId ?? ''),
     enabled: !!taskId,
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<TaskWithSchedule> => {
       const { data, error } = await supabase
         .from('tasks')
@@ -218,6 +221,7 @@ export function useRotation(taskId: string | null | undefined) {
   return useQuery({
     queryKey: qk.rotation(taskId ?? ''),
     enabled: !!taskId,
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<RotationState | null> => {
       const { data, error } = await supabase
         .from('rotation_states')
@@ -237,6 +241,7 @@ export function useRotations(householdId: string | null | undefined) {
   return useQuery({
     queryKey: [...qk.rotation('all'), householdId],
     enabled: !!householdId,
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<(RotationState & { task: Pick<Task, 'id' | 'title' | 'category' | 'icon' | 'color' | 'state'> })[]> => {
       const { data, error } = await supabase
         .from('rotation_states')
@@ -463,6 +468,7 @@ export function useStats(householdId: string | null | undefined, from: string, t
   return useQuery({
     queryKey: qk.stats(householdId ?? '', from, to),
     enabled: !!householdId,
+    staleTime: 5 * 60_000,
     queryFn: async (): Promise<HouseholdStats> => {
       const { data, error } = await supabase.rpc('household_stats', {
         p_household_id: householdId!,

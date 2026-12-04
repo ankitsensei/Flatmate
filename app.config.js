@@ -1,0 +1,34 @@
+/**
+ * Dynamic Expo config.
+ *
+ * `app.json` stays the source of truth for the app. Expo passes its resolved
+ * values in as `config`; this file only adds the native build settings that
+ * have to vary by EAS profile:
+ *
+ * - Release builds use R8 + resource shrinking to keep the APK small.
+ * - `preview-arm64` ships only the arm64-v8a native libraries, which is what
+ *   modern Android phones need. The regular `preview` profile stays universal
+ *   so it can still be installed on an x86_64 emulator.
+ *
+ * `EAS_BUILD_PROFILE` is set by EAS for every cloud build. Local Expo commands
+ * do not set it, so they keep the default (all architectures).
+ */
+const profile = process.env.EAS_BUILD_PROFILE;
+const buildArchs = profile === 'preview-arm64' ? ['arm64-v8a'] : undefined;
+
+module.exports = ({ config }) => ({
+  ...config,
+  plugins: [
+    ...(config.plugins ?? []),
+    [
+      'expo-build-properties',
+      {
+        android: {
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          ...(buildArchs ? { buildArchs } : {}),
+        },
+      },
+    ],
+  ],
+});

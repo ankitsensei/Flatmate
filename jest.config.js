@@ -43,8 +43,6 @@ const TRANSFORMED_PACKAGES = [
   '@hookform',
   'zod',
   'uuid',
-  // Monitoring
-  '@sentry',
 ];
 
 // Each entry becomes `pkg[^/]*`, so `expo` also covers `expo-router`,

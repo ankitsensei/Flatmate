@@ -14,17 +14,13 @@
 type Env = {
   supabaseUrl: string;
   supabaseAnonKey: string;
-  sentryDsn: string;
   /** True when Supabase URL + anon key look like real values. */
   isSupabaseConfigured: boolean;
-  /** True when a Sentry DSN was supplied. */
-  isSentryConfigured: boolean;
   isDev: boolean;
 };
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
-const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN ?? '';
 
 function looksReal(value: string): boolean {
   if (!value) return false;
@@ -36,12 +32,10 @@ function looksReal(value: string): boolean {
 export const env: Env = {
   supabaseUrl,
   supabaseAnonKey,
-  sentryDsn,
   isSupabaseConfigured:
     looksReal(supabaseUrl) &&
     looksReal(supabaseAnonKey) &&
     /^https?:\/\//.test(supabaseUrl),
-  isSentryConfigured: looksReal(sentryDsn),
   isDev: process.env.NODE_ENV !== 'production',
 };
 

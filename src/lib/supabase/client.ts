@@ -54,9 +54,6 @@ export const supabase: SupabaseClient = createClient(
       persistSession: !isServer,
       detectSessionInUrl: false,
     },
-    realtime: {
-      params: { eventsPerSecond: 5 },
-    },
   },
 );
 

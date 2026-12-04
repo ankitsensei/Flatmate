@@ -50,6 +50,10 @@ export function TaskCard({
   onUndo?: () => void;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The sheet is only mounted after the row is opened for the first time.
+  // Mounting one per card would create a hidden Modal, a NetInfo listener and
+  // an offline-queue query for every chore on the screen.
+  const [sheetMounted, setSheetMounted] = useState(false);
   // Bumped on every open so the sheet remounts with fresh state instead of
   // resetting itself inside an effect.
   const [sheetSession, setSheetSession] = useState(0);
@@ -145,6 +149,7 @@ export function TaskCard({
           <Pressable
             onPress={() => {
               setSheetSession((n) => n + 1);
+              setSheetMounted(true);
               setSheetOpen(true);
             }}
             accessibilityRole="button"
@@ -169,26 +174,28 @@ export function TaskCard({
       </Pressable>
 
       {/* Completion sheet: the only place a completion is ever recorded. */}
-      <CompleteSheet
-        key={sheetSession}
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        householdId={task.household_id}
-        taskId={task.id}
-        assignmentId={assignmentId}
-        completionDate={date ?? null}
-        title={task.title}
-        category={task.category}
-        icon={task.icon}
-        color={task.color}
-        scheduleType={task.schedule_type}
-        members={members}
-        currentUserId={currentUserId}
-        timezone={timezone}
-        rotationMemberId={rotation?.current_member_id ?? null}
-        assignedTo={assignees}
-        onCompleted={onCompleted}
-      />
+      {sheetMounted ? (
+        <CompleteSheet
+          key={sheetSession}
+          visible={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          householdId={task.household_id}
+          taskId={task.id}
+          assignmentId={assignmentId}
+          completionDate={date ?? null}
+          title={task.title}
+          category={task.category}
+          icon={task.icon}
+          color={task.color}
+          scheduleType={task.schedule_type}
+          members={members}
+          currentUserId={currentUserId}
+          timezone={timezone}
+          rotationMemberId={rotation?.current_member_id ?? null}
+          assignedTo={assignees}
+          onCompleted={onCompleted}
+        />
+      ) : null}
     </>
   );
 }

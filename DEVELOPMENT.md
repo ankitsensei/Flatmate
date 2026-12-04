@@ -105,10 +105,11 @@ runs on Supabase (Supabase is PostgreSQL).
 
 **Known limitations**
 
-- The app is **not yet connected to a hosted Supabase project** — this needs
-  your account (steps are in `README.md`).
+- The app is connected to the hosted Supabase project
+  `amxtratgdmowqzmyvktq`; apply new migrations before using new features.
 - Push notifications need a real device + Expo push credentials.
-- Sentry needs a DSN (optional, free tier available).
+- Error monitoring is disabled until a provider is configured; development
+  builds log through `captureException`.
 
 ---
 
@@ -323,6 +324,42 @@ runs on Supabase (Supabase is PostgreSQL).
   **Delete forever**. The admin-only create/delete rules were also applied to
   the hosted project and verified in `pg_trigger` / `pg_policies` /
   `pg_get_functiondef`.
+
+**Lightweight build and faster startup (5 Dec 2026)**
+
+Phase 1 of the performance plan — smaller APK and less work before the first
+useful frame. Phase 2 (a single `household_day` RPC, collapsing Home's query
+fan-out, and virtualised lists) is intentionally still open.
+
+- **Sentry removed.** No DSN was configured, so the SDK was dead weight in the
+  APK. `src/lib/monitoring/index.ts` is now a dev-only `console.warn`; production
+  stays quiet until a real provider is wired in.
+- **Fonts trimmed by subpath imports.** The root package imports pulled every
+  weight and italic into the bundle. The app now imports only the four weights
+  it uses, and `expo export` bundles **4 font files (392 KB)** instead of
+  **35 files (3.47 MB)**.
+- **Icons optimised.** `icon.png` went from **617 KB to 100 KB** and
+  `android-icon-foreground.png` from **232 KB to 118 KB**, with no visible
+  change at launcher sizes (both remain 1024×1024).
+- **Completion sheets mount on demand.** `TaskCard` no longer creates a hidden
+  `CompleteSheet` (Modal + NetInfo listener + offline-queue query) for every
+  chore on screen; the first tap mounts it and it stays mounted for the exit
+  animation.
+- **Push registration is deferred.** `registerForPush` runs through
+  `requestIdleCallback` after the first screen paints instead of competing with
+  the dashboard's queries and permission prompt.
+- **Query cache tuned.** The global stale window is 60 s with a 30 min garbage
+  collection window; households, members, tasks, rotations and stats use 5 min
+  because their mutations invalidate those keys explicitly. Home's loading gate
+  now also waits for the completion query, so it cannot flash "nothing
+  scheduled" before today's ticks arrive.
+- **Release build settings.** `app.config.js` enables R8 and resource shrinking
+  for Android release builds. The new `preview-arm64` EAS profile ships only
+  `arm64-v8a` native libraries; the universal `preview` profile remains for
+  x86_64 emulators.
+- Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, one pre-existing
+  React Hook Form warning), `npx jest` (**165 tests / 16 suites**),
+  `npx expo-doctor` (**20/20**) and `npx expo export --platform android`.
 
 ---
 
@@ -631,11 +668,22 @@ download link you can send to anyone on Android.
 ### Build the APK
 
 ```bash
+# Universal APK (all ABIs) — use this for an x86_64 emulator.
 npx eas-cli@latest build -p android --profile preview
+
+# Smaller phone APK (arm64-v8a only) — use this for real devices.
+npx eas-cli@latest build -p android --profile preview-arm64
 ```
 
-- `preview` is defined in `eas.json`: it produces an **.apk** (direct install,
-  no store), while `production` produces the **.aab** used by Google Play.
+- `preview` and `preview-arm64` are defined in `eas.json`: both produce an
+  **.apk** (direct install, no store), while `production` produces the **.aab**
+  used by Google Play.
+- `preview-arm64` extends `preview` and is the profile to share with users. It
+  omits the three emulator/32-bit native slices, which makes the download much
+  smaller. The universal `preview` stays available for emulators.
+- `app.config.js` enables R8 + resource shrinking for every Android release
+  build. It only restricts architectures when EAS sets
+  `EAS_BUILD_PROFILE=preview-arm64`; local commands keep all ABIs.
 - First build asks to generate an **Android keystore** → answer **Yes**
   (Expo stores it; keep using the same Expo account to keep updating the app).
 - When it finishes, EAS prints a link like `https://expo.dev/artifacts/...`.
@@ -644,7 +692,7 @@ npx eas-cli@latest build -p android --profile preview
 
 ### App icon and splash
 
-`assets/images/icon.png` is the source artwork (1254×1254, opaque black
+`assets/images/icon.png` is the source artwork (1024×1024, opaque black
 background) **and** the top-level app icon, so Android and iOS use it directly.
 The Android adaptive layers and splash are generated from it:
 
@@ -653,9 +701,12 @@ The Android adaptive layers and splash are generated from it:
   themed-icon silhouette); `backgroundColor` is `#000000`
 - `splash-logo.png` — coral silhouette shown on the `#0F0F11` splash
 
-If you replace `icon.png`, regenerate these three files before building. See
-**Design system — Midnight Categorical Dashboard** above for the full token,
-font and icon reference.
+The committed PNGs are palette-quantised (visually checked at launcher sizes):
+`icon.png` is ~100 KB and `android-icon-foreground.png` is ~118 KB, down from
+617 KB / 232 KB. If you replace `icon.png`, regenerate these three files and
+quantise them before building. See **Design system — Midnight Categorical
+Dashboard** above for the full token, font and icon reference.
+
 
 ### Environment variables (already uploaded once)
 
@@ -671,14 +722,13 @@ npx eas-cli@latest env:list production
 with `npx eas-cli@latest env:set …` (the anon key is public by design — never
 upload the `service_role` key).
 
-### Sentry source maps
+### Error monitoring
 
-`@sentry/react-native` is configured with `disableAutoUpload: true` because no
-Sentry org/auth token exists yet — without it the Gradle task
-`createBundleReleaseJsAndAssets_SentryUpload` fails the whole build. When you
-create a Sentry project: remove that flag from the plugin config in `app.json`
-and set `SENTRY_AUTH_TOKEN` (plus `SENTRY_ORG` / `SENTRY_PROJECT`) as EAS
-environment variables.
+Sentry was removed on 5 Dec 2026: the app had no DSN, so every call was a
+no-op while the native SDK still shipped. `captureException()` in
+`src/lib/monitoring/index.ts` logs only in development. To add real monitoring,
+wire a provider into that one module — there is no plugin or native config left
+to remove.
 
 ### Notes for real users
 
@@ -737,6 +787,6 @@ environment variables.
    4. Rebuild (`preview` or `development`), install on a physical device,
       allow notifications, and confirm a row appears in `device_push_tokens`.
    Expo Go cannot receive remote push on Android since SDK 53; local daily
-   reminders still work there. **APK v10 was built before this setup**, so its
-   notifications will not arrive; a later build is required.
+   reminders still work there. **APKs v10 and v11 were built before this
+   setup**, so their notifications will not arrive; a later build is required.
 9. EAS build/submission credentials when you ship (steps will be provided).

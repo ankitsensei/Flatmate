@@ -92,6 +92,7 @@ export default function DashboardScreen() {
 
   const loading =
     assignmentsQuery.isLoading ||
+    completionsQuery.isLoading ||
     membersQuery.isLoading ||
     rotationsQuery.isLoading ||
     // Nothing can be listed until the dated rows exist — don't flash the
