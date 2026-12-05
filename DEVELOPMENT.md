@@ -412,10 +412,12 @@ a real reset email and fed to the app as the exact
 `flatmate://reset-password` deep link while the redirect allowlist was still
 pending): the cold-start link opened the form, the password update succeeded,
 the app signed out to sign-in, the new password returned HTTP 200 from the
-token endpoint, and the old password returned `invalid_credentials`. The email
-button itself needs the allowlist above; that final hop is the one manual
-action. The parser and message mapping are covered by
-`src/lib/auth/__tests__/recovery.test.ts`.
+token endpoint, and the old password returned `invalid_credentials`. The
+browser hand-off was also tested in Android Chrome: an HTTPS `302` to
+`flatmate://reset-password#...` opened the installed app and showed the
+expired-link state. The email button itself needs the allowlist above; that
+final hop is the one manual action. The parser and message mapping are covered
+by `src/lib/auth/__tests__/recovery.test.ts`.
 
 If link scanners consume the one-time token before the user taps it, change the
 Recovery email template to the token-hash form; the app already supports it:
