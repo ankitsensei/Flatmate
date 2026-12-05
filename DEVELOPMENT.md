@@ -407,17 +407,16 @@ Without the `flatmate://**` entry, every reset email will keep falling back to
 the Site URL. Request a **fresh** reset email after saving; old links are
 single-use and expire after one hour.
 
-Verified on v13 with real Supabase recovery tokens (the token was taken from
-a real reset email and fed to the app as the exact
-`flatmate://reset-password` deep link while the redirect allowlist was still
-pending): the cold-start link opened the form, the password update succeeded,
-the app signed out to sign-in, the new password returned HTTP 200 from the
-token endpoint, and the old password returned `invalid_credentials`. The
-browser hand-off was also tested in Android Chrome: an HTTPS `302` to
-`flatmate://reset-password#...` opened the installed app and showed the
-expired-link state. The email button itself needs the allowlist above; that
-final hop is the one manual action. The parser and message mapping are covered
-by `src/lib/auth/__tests__/recovery.test.ts`.
+This was applied to the hosted FlatMate project on 5 Dec 2026: the dashboard
+lists all three URLs and keeps the Site URL at `http://localhost:3000`.
+Verified end to end on v13 after saving the allowlist: the real Supabase reset
+email was opened in Android Chrome, Supabase redirected to
+`flatmate://reset-password`, the installed app opened the form at cold start,
+the password update succeeded, the app signed out to sign-in, the new password
+returned HTTP 200 from the token endpoint, and the previous password returned
+`invalid_credentials`. The expired-link state was tested through the same
+browser hand-off. The parser and message mapping are covered by
+`src/lib/auth/__tests__/recovery.test.ts`.
 
 If link scanners consume the one-time token before the user taps it, change the
 Recovery email template to the token-hash form; the app already supports it:
@@ -729,8 +728,8 @@ download link you can send to anyone on Android.
 - Includes the recovery deep-link parser and exchange, the auth-layout recovery
   guard, the reset screen's loading/expired states, sign-out after the password
   change, and the rotation-cache invalidation from `7585daf`.
-- **This is the build to use for password resets.** The email link only opens
-  the app after the Supabase Redirect URLs above are saved.
+- **This is the build to use for password resets.** The hosted Supabase
+  Redirect URLs above are saved, so the reset email now opens the app.
 
 **v12 — smaller APK and faster startup (5 Dec 2026)**
 
@@ -874,12 +873,11 @@ to remove.
    project (5 Dec 2026). Task creation and deletion are now admin-only in both
    the database and the app; the detail page shows a visible **Danger zone**
    delete button to admins.
-8. **Add the app scheme to Supabase Auth redirects.** In
-   **Authentication → URL Configuration**, add these to **Redirect URLs**:
-   `flatmate://**`, `exp://**`, `http://localhost:3000/**`. Keep the Site URL
-   at `http://localhost:3000` for web development. This is required for the
-   password-reset email to open the app; after saving, request a fresh email.
-   The app-side flow is already shipped in v13.
+8. **[x] Done** — Supabase **Authentication → URL Configuration** (5 Dec
+   2026). The Redirect URLs list now contains `flatmate://**`, `exp://**` and
+   `http://localhost:3000/**`; the Site URL stays at `http://localhost:3000`
+   for web development. The real reset email was then opened on v13 and
+   completed end to end.
 9. **Android push setup is not finished yet.** The database side is live, but
    the app has no Firebase client config, so no device can obtain a push
    token. To enable it:
