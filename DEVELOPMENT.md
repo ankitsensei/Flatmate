@@ -358,8 +358,73 @@ fan-out, and virtualised lists) is intentionally still open.
   `arm64-v8a` native libraries; the universal `preview` profile remains for
   x86_64 emulators.
 - Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, one pre-existing
-  React Hook Form warning), `npx jest` (**165 tests / 16 suites**),
+  React Hook Form warning), `npx jest` (**174 tests / 17 suites**),
   `npx expo-doctor` (**20/20**) and `npx expo export --platform android`.
+- v12 (commit `b66de3e`) is **34.2 MB** (`34,208,122` bytes), arm64-v8a only:
+  22.5 MB native libraries, 6.5 MB dex, 5.0 MB JS, 4 fonts (0.37 MB) and
+  0.13 MB of PNG resources. Cold start on the Android emulator was
+  **429–737 ms** across three runs (v11 was 406–677 ms).
+
+### Password reset flow (5 Dec 2026)
+
+The reset email was opening `http://localhost:3000/#error=...` because the
+hosted Supabase project did not allow the app's custom scheme as a redirect.
+Supabase silently replaced the requested `flatmate://reset-password` with the
+project's Site URL. The app-side flow is now wired for all three link shapes
+Supabase can send:
+
+- **Implicit:** `flatmate://reset-password#access_token=…&refresh_token=…&type=recovery`
+- **PKCE:** `flatmate://reset-password?code=…`
+- **Token hash:** `flatmate://reset-password?token_hash=…&type=recovery`
+
+How it works:
+
+1. `sendPasswordReset` calls `Linking.createURL('reset-password')`, so a
+   standalone build asks Supabase to return to `flatmate://reset-password` and
+   Expo Go uses its `exp://…/--/reset-password` URL.
+2. `AuthProvider` listens for the deep link, parses it in
+   `src/lib/auth/recovery.ts`, and exchanges the credentials with
+   `setSession`, `exchangeCodeForSession` or `verifyOtp`.
+3. `isPasswordRecovery` is set **before** the session is attached. Without that,
+   `AuthLayout` would see a session and redirect to the tabs before the user
+   could choose a new password.
+4. The reset screen shows a loading state while the link is exchanged, a
+   friendly expired/invalid state for used or broken links, then calls
+   `updateUser({ password })`.
+5. After the password changes the app signs out and returns to sign-in, so the
+   recovery session cannot leak into the app.
+
+**Required hosted config** — Authentication → URL Configuration:
+
+- **Site URL:** keep `http://localhost:3000` for web development. The reset
+  request supplies its own `redirectTo`, so this is only the fallback.
+- **Redirect URLs:** add
+  - `flatmate://**`
+  - `exp://**`
+  - `http://localhost:3000/**`
+
+Without the `flatmate://**` entry, every reset email will keep falling back to
+the Site URL. Request a **fresh** reset email after saving; old links are
+single-use and expire after one hour.
+
+Verified on v13 with real Supabase recovery tokens (the token was taken from
+a real reset email and fed to the app as the exact
+`flatmate://reset-password` deep link while the redirect allowlist was still
+pending): the cold-start link opened the form, the password update succeeded,
+the app signed out to sign-in, the new password returned HTTP 200 from the
+token endpoint, and the old password returned `invalid_credentials`. The email
+button itself needs the allowlist above; that final hop is the one manual
+action. The parser and message mapping are covered by
+`src/lib/auth/__tests__/recovery.test.ts`.
+
+If link scanners consume the one-time token before the user taps it, change the
+Recovery email template to the token-hash form; the app already supports it:
+
+```html
+<a href="flatmate://reset-password?token_hash={{ .TokenHash }}&type=recovery">
+  Reset password
+</a>
+```
 
 ---
 
@@ -653,6 +718,28 @@ download link you can send to anyone on Android.
 
 ### Latest builds
 
+**v13 — password reset deep links (5 Dec 2026)**
+
+- **APK:** https://expo.dev/artifacts/eas/XaCJSlyBS_sQSHlEFfCgTKM3J5YtJfS90VU5qwX9Sb0.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/f42a7cb8-ccb0-4346-9604-fcdf1156c969
+- versionName `1.0.0`, versionCode `13`, commit `3f026ab`, **34.2 MB**
+  (`34,213,270` bytes), arm64-v8a only
+- Includes the recovery deep-link parser and exchange, the auth-layout recovery
+  guard, the reset screen's loading/expired states, sign-out after the password
+  change, and the rotation-cache invalidation from `7585daf`.
+- **This is the build to use for password resets.** The email link only opens
+  the app after the Supabase Redirect URLs above are saved.
+
+**v12 — smaller APK and faster startup (5 Dec 2026)**
+
+- **APK:** https://expo.dev/artifacts/eas/jLPet6xS64cGKbJ6tO2Upn3ygRc9IxSD5xkauaNCu3U.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/039a5142-7dd5-49de-a371-1442ee8b40ad
+- versionName `1.0.0`, versionCode `12`, commit `b66de3e`, **34.2 MB**
+  (`34,208,122` bytes), arm64-v8a only
+- Phase 1 build: 22.5 MB native libraries, 6.5 MB dex, 5.0 MB JS, 4 fonts
+  (0.37 MB), 0.13 MB PNG resources. Cold start **429–737 ms** on the emulator.
+- Does **not** include the password-reset fix or the rotation-cache fix.
+
 **v11 — admin-only task create/delete (5 Dec 2026)**
 
 - **APK:** https://expo.dev/artifacts/eas/V-Y9ztgiEGSU_YOzeTALJsVOfcD3ySiO5u9mjTheRQE.apk
@@ -785,7 +872,13 @@ to remove.
    project (5 Dec 2026). Task creation and deletion are now admin-only in both
    the database and the app; the detail page shows a visible **Danger zone**
    delete button to admins.
-8. **Android push setup is not finished yet.** The database side is live, but
+8. **Add the app scheme to Supabase Auth redirects.** In
+   **Authentication → URL Configuration**, add these to **Redirect URLs**:
+   `flatmate://**`, `exp://**`, `http://localhost:3000/**`. Keep the Site URL
+   at `http://localhost:3000` for web development. This is required for the
+   password-reset email to open the app; after saving, request a fresh email.
+   The app-side flow is already shipped in v13.
+9. **Android push setup is not finished yet.** The database side is live, but
    the app has no Firebase client config, so no device can obtain a push
    token. To enable it:
    1. Create a Firebase project and add an Android app with package
@@ -799,6 +892,6 @@ to remove.
    4. Rebuild (`preview` or `development`), install on a physical device,
       allow notifications, and confirm a row appears in `device_push_tokens`.
    Expo Go cannot receive remote push on Android since SDK 53; local daily
-   reminders still work there. **APKs v10 and v11 were built before this
+   reminders still work there. **APKs v10–v13 were built before this
    setup**, so their notifications will not arrive; a later build is required.
-9. EAS build/submission credentials when you ship (steps will be provided).
+10. EAS build/submission credentials when you ship (steps will be provided).
