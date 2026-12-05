@@ -8,10 +8,13 @@ import { palette, useIsDark } from '@/config/theme';
  * so a signed-in person can never land back on the sign-in form.
  */
 export default function AuthLayout() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, isPasswordRecovery } = useAuth();
   const isDark = useIsDark();
 
-  if (!isLoading && session) return <Redirect href="/(app)/(tabs)" />;
+  // A recovery link attaches a real session before the user has chosen a new
+  // password. Keep the auth stack mounted for that one case; every other
+  // session goes straight to the app.
+  if (!isLoading && session && !isPasswordRecovery) return <Redirect href="/(app)/(tabs)" />;
 
   return (
     <Stack

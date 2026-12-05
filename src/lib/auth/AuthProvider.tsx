@@ -1,4 +1,6 @@
 import type { Session, User } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import React, {
   createContext,
   useCallback,
@@ -9,6 +11,10 @@ import React, {
   useState,
 } from 'react';
 
+import {
+  parseRecoveryLink,
+  recoveryErrorMessage,
+} from '@/lib/auth/recovery';
 import { assertConfigured, supabase } from '@/lib/supabase/client';
 import { toUserMessage } from '@/lib/supabase/errors';
 import type { Profile } from '@/types/domain';
@@ -37,6 +43,17 @@ type AuthContextValue = {
   signUp: (email: string, password: string, fullName: string) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  /**
+   * True while the reset screen must stay reachable even though Supabase has
+   * already attached a recovery session (which would normally redirect the
+   * auth group to the app).
+   */
+  isPasswordRecovery: boolean;
+  /** True while a recovery link is being exchanged for a session. */
+  isRecoveryProcessing: boolean;
+  /** Friendly error from an expired/invalid recovery link. */
+  recoveryError: string | null;
+  clearRecoveryError: () => void;
   updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'avatar_url' | 'timezone'>>) => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -49,6 +66,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // When .env is missing there is no session to await — start settled.
   const [isLoading, setIsLoading] = useState(() => assertSafe());
   const [isProfileLoading, setIsProfileLoading] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [isRecoveryProcessing, setIsRecoveryProcessing] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const mounted = useRef(true);
 
   const loadProfile = useCallback(async (userId: string) => {
@@ -102,6 +122,77 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadProfile]);
 
+  // Password-reset links arrive as custom-scheme deep links. Supabase's
+  // `detectSessionInUrl` is off (React Native has no browser URL), so exchange
+  // the credentials here and keep the reset screen reachable afterwards.
+  useEffect(() => {
+    if (!assertSafe()) return;
+
+    let active = true;
+    const seen = new Set<string>();
+
+    const handleUrl = async (url: string | null) => {
+      if (!url || seen.has(url)) return;
+      seen.add(url);
+
+      const parsed = parseRecoveryLink(url);
+      if (!parsed) return;
+
+      // Set this BEFORE setSession: the recovery session makes `session`
+      // truthy, and the auth layout must not redirect away from the reset
+      // form while the user is choosing a new password.
+      setIsPasswordRecovery(true);
+      setRecoveryError(null);
+
+      if (parsed.kind === 'error') {
+        setRecoveryError(recoveryErrorMessage(parsed));
+        router.replace('/(auth)/reset-password');
+        return;
+      }
+
+      setIsRecoveryProcessing(true);
+      try {
+        if (parsed.kind === 'tokens') {
+          const { error } = await supabase.auth.setSession({
+            access_token: parsed.accessToken,
+            refresh_token: parsed.refreshToken,
+          });
+          if (error) throw error;
+        } else if (parsed.kind === 'code') {
+          const { error } = await supabase.auth.exchangeCodeForSession(parsed.code);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.auth.verifyOtp({
+            token_hash: parsed.tokenHash,
+            type: 'recovery',
+          });
+          if (error) throw error;
+        }
+
+        if (!active) return;
+        router.replace('/(auth)/reset-password');
+      } catch (error) {
+        if (!active) return;
+        setRecoveryError(toUserMessage(error));
+        router.replace('/(auth)/reset-password');
+      } finally {
+        if (active) setIsRecoveryProcessing(false);
+      }
+    };
+
+    void Linking.getInitialURL().then((url) => {
+      if (active) void handleUrl(url);
+    });
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      void handleUrl(url);
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     assertConfigured();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -138,14 +229,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Signing out locally is enough — the server session dies on its own.
     }
+    setSession(null);
     setProfile(null);
+    setIsPasswordRecovery(false);
+    setIsRecoveryProcessing(false);
+    setRecoveryError(null);
   }, []);
+
+  const clearRecoveryError = useCallback(() => setRecoveryError(null), []);
 
   const sendPasswordReset = useCallback(async (email: string) => {
     assertConfigured();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'flatmate://reset-password',
-    });
+    // Works on native (`flatmate://reset-password`) and web
+    // (`http://localhost:3000/reset-password`). The URL must be present in
+    // Supabase → Authentication → URL Configuration → Redirect URLs.
+    const redirectTo = Linking.createURL('reset-password');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw new Error(toUserMessage(error));
   }, []);
 
@@ -177,6 +276,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signOut,
       sendPasswordReset,
+      isPasswordRecovery,
+      isRecoveryProcessing,
+      recoveryError,
+      clearRecoveryError,
       updateProfile,
       refreshProfile,
     }),
@@ -189,6 +292,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUp,
       signOut,
       sendPasswordReset,
+      isPasswordRecovery,
+      isRecoveryProcessing,
+      recoveryError,
+      clearRecoveryError,
       updateProfile,
       refreshProfile,
     ],
