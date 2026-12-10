@@ -1,9 +1,10 @@
 import { Link, router } from 'expo-router';
-import { ChevronLeft, Home } from '@/components/ui/icons';
+import { ChevronLeft } from '@/components/ui/icons';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Muted } from '@/components/ui/Card';
+import { LogoMark } from '@/components/ui/LogoMark';
 import { cn } from '@/components/ui/cn';
 
 /**
@@ -79,7 +80,7 @@ export function AuthShell({
               {/* Brand block */}
               <View className="items-center gap-1.5">
                 <View className="h-16 w-16 items-center justify-center rounded-xl border border-primary/30 bg-primary">
-                  <Home size={30} color="#1A1A1C" />
+                  <LogoMark size={48} color="#1A1A1C" />
                 </View>
                 <AppText variant="label" className="mt-2 text-primary">
                   FlatMate
