@@ -56,7 +56,7 @@ export default function StatsScreen() {
       {statsQuery.isLoading ? (
         <ListSkeleton count={4} />
       ) : statsQuery.isError ? (
-        <Card className="gap-3 p-4">
+        <Card className="gap-2.5 p-3.5">
           <AppText variant="body" className="text-error">
             {(statsQuery.error as Error)?.message ?? 'Could not load the numbers.'}
           </AppText>
@@ -92,19 +92,16 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
           icon={<CheckCircle2 size={16} color="#4ADE80" />}
           value={stats.totals.completions}
           label="Done"
-          tint="#4ADE80"
         />
         <MetricTile
           icon={<CircleDashed size={16} color="#FCE570" />}
           value={stats.totals.due_today}
           label="Pending"
-          tint="#FCE570"
         />
         <MetricTile
           icon={<TriangleAlert size={16} color="#EF4444" />}
           value={stats.totals.overdue}
           label="Overdue"
-          tint="#EF4444"
         />
       </View>
 
@@ -112,8 +109,8 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
       {stats.trend.length > 0 ? (
         <>
           <SectionTitle>Day by day</SectionTitle>
-          <Card className="p-4">
-            <View className="h-24 flex-row items-end gap-1 border-b border-border pb-1">
+          <Card className="p-3.5">
+            <View className="h-20 flex-row items-end gap-1 border-b border-border pb-1">
               {stats.trend.map((point) => (
                 <View key={point.day} className="flex-1 items-center">
                   <View
@@ -125,7 +122,7 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
                 </View>
               ))}
             </View>
-            <View className="mt-2 flex-row justify-between">
+            <View className="mt-1.5 flex-row justify-between">
               <Muted className="text-2xs">{formatDayLabel(stats.trend[0]!.day, today)}</Muted>
               <Muted className="text-2xs">
                 {formatDayLabel(stats.trend[stats.trend.length - 1]!.day, today)}
@@ -139,7 +136,7 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
       {stats.by_member.length > 0 ? (
         <>
           <SectionTitle>Who&apos;s pulling their weight?</SectionTitle>
-          <Card className="gap-4 p-4">
+          <Card className="gap-3 p-3.5">
             {stats.by_member.map((member) => (
               <View key={member.user_id} className="gap-1.5">
                 <View className="flex-row items-baseline justify-between gap-2">
@@ -168,7 +165,7 @@ function StatsContent({ stats, today }: { stats: HouseholdStats; today: IsoDate 
       {stats.by_task.length > 0 ? (
         <>
           <SectionTitle>Most completed</SectionTitle>
-          <Card className="gap-3 p-4">
+          <Card className="gap-2.5 p-3.5">
             {stats.by_task.slice(0, 6).map((task) => (
               <View key={task.task_id} className="gap-1.5">
                 <View className="flex-row items-baseline justify-between gap-2">

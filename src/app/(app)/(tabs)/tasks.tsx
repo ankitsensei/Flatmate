@@ -256,9 +256,9 @@ export default function TasksScreen() {
     }
   } else {
     content = (
-      <View className="gap-4">
+      <View className="gap-3">
         {groups.map(({ category, rows }) => (
-          <View key={category.id} className="gap-2.5">
+          <View key={category.id} className="gap-2">
             <SectionTitle
               action={
                 <View
@@ -269,16 +269,16 @@ export default function TasksScreen() {
             >
               {`${category.label} · ${rows.length}`}
             </SectionTitle>
-            <View className="gap-2.5">{rows.map(renderTask)}</View>
+            <View className="gap-2">{rows.map(renderTask)}</View>
           </View>
         ))}
 
         {anytimeTasks.length > 0 ? (
-          <View className="gap-2.5">
+          <View className="gap-2">
             <SectionTitle action={<Clock size={14} color="#FCE570" />}>
               {`Anytime · ${anytimeTasks.length}`}
             </SectionTitle>
-            <View className="gap-2.5">{anytimeTasks.map(renderTask)}</View>
+            <View className="gap-2">{anytimeTasks.map(renderTask)}</View>
           </View>
         ) : null}
       </View>
@@ -301,9 +301,9 @@ export default function TasksScreen() {
             accessibilityRole="button"
             accessibilityLabel="Create a new task"
             hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
+            className="h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-80"
           >
-            <Plus size={18} color="#1A1A1C" />
+            <Plus size={16} color="#1A1A1C" />
           </Pressable>
         ) : null
       }

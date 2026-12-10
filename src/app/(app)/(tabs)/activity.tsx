@@ -70,9 +70,9 @@ export default function ActivityScreen() {
           accessibilityRole="button"
           accessibilityLabel="Refresh activity"
           hitSlop={8}
-          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
+          className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
         >
-          <RefreshCw size={16} color="#FAFAFA" />
+          <RefreshCw size={15} color="#FAFAFA" />
         </Pressable>
       }
     >
@@ -96,7 +96,7 @@ export default function ActivityScreen() {
       ) : (
         <>
           {groups.map((group) => (
-            <View key={group.date} className="gap-2.5">
+            <View key={group.date} className="gap-2">
               <SectionTitle>{group.label}</SectionTitle>
               <Card className="overflow-hidden p-0">
                 {group.items.map((item, index) => {
@@ -117,11 +117,11 @@ export default function ActivityScreen() {
                       key={item.id}
                       className={
                         index < group.items.length - 1
-                          ? 'flex-row items-start gap-3 border-b border-border px-4 py-3'
-                          : 'flex-row items-start gap-3 px-4 py-3'
+                          ? 'flex-row items-start gap-2.5 border-b border-border px-3.5 py-2.5'
+                          : 'flex-row items-start gap-2.5 px-3.5 py-2.5'
                       }
                     >
-                      <View className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                      <View className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                       <View className="flex-1 gap-0.5">
                         <AppText variant="body" className="leading-5">
                           {text}
