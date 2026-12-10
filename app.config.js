@@ -13,11 +13,30 @@
  * `EAS_BUILD_PROFILE` is set by EAS for every cloud build. Local Expo commands
  * do not set it, so they keep the default (all architectures).
  */
+const fs = require('fs');
+const path = require('path');
+
 const profile = process.env.EAS_BUILD_PROFILE;
 const buildArchs = profile === 'preview-arm64' ? ['arm64-v8a'] : undefined;
 
+// Android remote push is delivered through Firebase Cloud Messaging. Expo
+// reads the client config from `expo.android.googleServicesFile`; keeping the
+// reference conditional means local commands still work before the file is
+// added, and the next EAS build picks it up automatically once it exists.
+const googleServicesPath = path.join(__dirname, 'google-services.json');
+const hasGoogleServices = fs.existsSync(googleServicesPath);
+if (profile && !hasGoogleServices) {
+  console.warn(
+    '[app.config] google-services.json is missing — this Android build will not receive push notifications.',
+  );
+}
+
 module.exports = ({ config }) => ({
   ...config,
+  android: {
+    ...(config.android ?? {}),
+    ...(hasGoogleServices ? { googleServicesFile: './google-services.json' } : {}),
+  },
   plugins: [
     ...(config.plugins ?? []),
     [

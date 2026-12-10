@@ -365,6 +365,56 @@ fan-out, and virtualised lists) is intentionally still open.
   0.13 MB of PNG resources. Cold start on the Android emulator was
   **429–737 ms** across three runs (v11 was 406–677 ms).
 
+### Compact UI pass + push client hardening (10 Dec 2026)
+
+The UI was tightened rather than redesigned: same Midnight Categorical
+Dashboard tokens, less padding and fewer repeated elements.
+
+- **Global scale.** `Screen` now uses `px-4`, a smaller header (`mb-3`,
+  `pt-2`), a `gap-3` body and `pb-24` scroll padding. `Card` is `rounded-md`.
+  The type scale is `display` 28/28, `title` 20/22, `body` 14, muted 13 and
+  `numeral` 22/22; the display and title sizes include tighter tracking.
+- **Task rows.** `TaskCard` is `px-3 py-2.5`, with a 40 px `CategoryIcon`,
+  36 px complete/undo buttons, 18 px avatars and a 13 px chevron. The action
+  sheet still opens on demand.
+- **Home.** The eyebrow combines the date and flat name; the greeting is the
+  only title (no separate subtitle). The three large metric tiles and the
+  separate "Recently done" list were removed. One progress card shows the
+  done/total count, percentage, bar and inline done/pending/overdue counts,
+  and the activity feed previews three items. Pull-to-refresh replaces the
+  bottom **Refresh** button.
+- **Other tabs.** Tasks groups use tighter `gap-2`/`gap-3` spacing, Stats
+  cards use `p-3.5`, Activity rows are `px-3.5 py-2.5`, and Profile uses a
+  56 px avatar with compact preference rows. `TabBar` icons are 20 px, the
+  FAB is 48 px, and `EmptyState` gained a denser compact variant.
+- **Push registration is now stateful.** `registerForPush` returns
+  `{ status, token?, message? }` (`registered | denied | undetermined |
+  unsupported | error`), accepts `prompt: false` for silent refreshes,
+  creates the Android notification channel before requesting a token, and
+  deletes a rotated token before upserting the new one. FCM/Firebase errors
+  are mapped to "Push is not configured in this Android build yet" instead
+  of leaking a native message.
+- **Push is visible and current.** Profile has a **Push alerts** row with
+  **Enable / Settings / Retry** handling and an explanation for emulators.
+  Tokens refresh when the app returns to the foreground (without prompting
+  again), and sign-out deletes this device's token so a departed flatmate
+  stops receiving alerts.
+- **Firebase config is automatic.** `app.config.js` adds
+  `android.googleServicesFile` only when `google-services.json` exists in the
+  project root, and warns during an EAS build when it is missing. No manual
+  `app.json` edit is needed once the file is downloaded.
+- Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, one
+  pre-existing React Hook Form warning) and `npx jest` (**182 tests / 18
+  suites**). The new `register-for-push.test.ts` covers the simulator guard,
+  silent refresh, token storage/rotation, failed-write safety, the friendly
+  missing-FCM message and sign-out cleanup. Home, Tasks, Stats and Profile
+  were visually checked in Expo Go on the Android emulator against the real
+  **We4** household (6 tasks); the Profile row correctly shows **Unavailable**
+  on an emulator because remote push requires a physical device.
+- **A new APK is required.** These changes are JavaScript plus native FCM
+  configuration, and `expo-updates` is not installed. v13 and earlier do not
+  contain them.
+
 ### Password reset flow (5 Dec 2026)
 
 The reset email was opening `http://localhost:3000/#error=...` because the
@@ -883,15 +933,19 @@ to remove.
    token. To enable it:
    1. Create a Firebase project and add an Android app with package
       `com.flatmate.app`.
-   2. Download `google-services.json` into the project root and add
-      `"googleServicesFile": "./google-services.json"` under `expo.android`
-      in `app.json` (the file is safe to commit).
+   2. Download `google-services.json` into the project root. `app.config.js`
+      detects it automatically and adds `expo.android.googleServicesFile`, so
+      no `app.json` edit is required (the file is safe to commit).
    3. In Firebase → Settings → Service accounts, generate a private key and
       upload it with `npx eas-cli@latest credentials` → Android → Google
       Service Account → FCM V1.
-   4. Rebuild (`preview` or `development`), install on a physical device,
-      allow notifications, and confirm a row appears in `device_push_tokens`.
+   4. Rebuild `preview-arm64` or `development`, install on at least two
+      physical Android devices, allow notifications, and confirm rows appear
+      in `device_push_tokens`.
+   5. Complete a task on one device and confirm the other receives
+      `"<Name> completed \"<Task>\""` and tapping it opens that task.
    Expo Go cannot receive remote push on Android since SDK 53; local daily
    reminders still work there. **APKs v10–v13 were built before this
-   setup**, so their notifications will not arrive; a later build is required.
+   setup** and also predate the compact UI and push-client changes, so their
+   notifications will not arrive; a later build is required.
 10. EAS build/submission credentials when you ship (steps will be provided).
