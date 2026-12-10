@@ -45,6 +45,13 @@ module.exports = ({ config }) => ({
         android: {
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+          // The app has no GIF or WebP artwork; dropping the decoders removes
+          // ~0.8 MB of native libraries from the APK. JPEG/PNG still work.
+          gifEnabled: false,
+          webpEnabled: false,
+          // Store the Hermes bundle deflated in the APK (6.4 MB -> ~2.6 MB).
+          // The trade-off is a small amount of extra work at startup.
+          enableBundleCompression: true,
           ...(buildArchs ? { buildArchs } : {}),
         },
       },

@@ -267,26 +267,6 @@ export function useRotations(householdId: string | null | undefined) {
   });
 }
 
-/** The last N completions in the household — "recently completed". */
-export function useRecentCompletions(householdId: string | null | undefined, limit = 6) {
-  return useQuery({
-    queryKey: ['recent-completions', householdId, limit],
-    enabled: !!householdId,
-    queryFn: async (): Promise<CompletionWithRelations[]> => {
-      const { data, error } = await supabase
-        .from('task_completions')
-        .select(COMPLETION_SELECT)
-        .eq('household_id', householdId!)
-        .eq('status', 'completed')
-        .order('performed_at', { ascending: false })
-        .limit(limit);
-
-      if (error) throw new Error(toUserMessage(error));
-      return mapCompletions(data ?? []);
-    },
-  });
-}
-
 /** All completions recorded on one date (household timezone). */
 export function useCompletionsForDate(householdId: string | null | undefined, date: string) {
   return useQuery({

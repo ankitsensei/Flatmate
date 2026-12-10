@@ -365,6 +365,58 @@ fan-out, and virtualised lists) is intentionally still open.
   0.13 MB of PNG resources. Cold start on the Android emulator was
   **429–737 ms** across three runs (v11 was 406–677 ms).
 
+### App-size optimisation (10 Dec 2026)
+
+A dependency and asset audit removed everything that had no remaining code
+path. The rule was evidence first: if a package or file could not be proven
+unused, it stayed.
+
+**Removed**
+
+- `expo-image-picker` and `expo-secure-store` had zero imports. Their config
+  plugins, the iOS `NSPhotoLibraryUsageDescription` string and the Android
+  `RECORD_AUDIO` permission went with them. Sessions already use AsyncStorage.
+- `prettier-plugin-tailwindcss` was a dev dependency with no Prettier config
+  or `prettier` package, so it could never run.
+- Template artwork: `assets/expo.icon/`, `tabIcons/`, the Expo badges/logos,
+  React logos, `android-icon-background.png`, `splash-icon.png`,
+  `logo-glow.png` and `tutorial-web.png`. `assets/` is now **184 KB** and
+  contains only the five generated brand files.
+- `useRecentCompletions` (no callers), the unused `SearchLine` icon export,
+  and the `reset-project` template script and its npm script.
+
+**Kept on purpose**
+
+- `react-native-reanimated` and `react-native-worklets`: NativeWind's
+  `react-native-css-interop` static-requires Reanimated, and gesture-handler
+  imports its Reanimated utilities. Expo Router also pulls
+  `react-native-drawer-layout`, which declares both as peers. Removing them
+  would fail the Android bundle, so they stay.
+- `react-native-gesture-handler`, `react-native-screens` and
+  `react-native-safe-area-context`, all required by Expo Router or its
+  navigation stack.
+
+**Release packaging**
+
+`app.config.js` now sets two `expo-build-properties` options for Android
+release builds:
+
+- `enableBundleCompression: true` stores the Hermes bundle deflated in the
+  APK. The current export is 6.44 MB uncompressed and 2.61 MB gzipped; the
+  cost is a small amount of extra startup work.
+- `gifEnabled: false` and `webpEnabled: false` drop the unused GIF and WebP
+  decoders (~0.8 MB of native libraries). Profile photos are JPEG/PNG, so
+  React Native `Image` still works normally.
+
+**Measured/verified**
+
+- `npx expo export --platform android`: 6,435,658-byte Hermes bundle after the
+  dead-code prune (6,437,256 bytes before), 2,605,137 bytes gzipped.
+- `npx tsc --noEmit` clean, `npx expo lint` 0 errors (the same one React Hook
+  Form warning), Jest **182 tests / 18 suites**, `npx expo-doctor` **20/20**.
+- The exact APK delta is recorded under **Latest builds** after the next
+  `preview-arm64` build; do not assume it from the export alone.
+
 ### Compact UI pass + push client hardening (10 Dec 2026)
 
 The UI was tightened rather than redesigned: same Midnight Categorical
