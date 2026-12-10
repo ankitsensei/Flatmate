@@ -1,17 +1,23 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { NameChip } from '@/components/activity/NameChip';
 import { Activity as ActivityIcon, RefreshCw } from '@/components/ui/icons';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
-import { activityActors, groupActivityByDay, activityTimestamp } from '@/lib/activity';
+import {
+  activityActors,
+  groupActivityByDay,
+  activityTimestamp,
+  splitActorNames,
+} from '@/lib/activity';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useMembers } from '@/lib/queries/household';
 import { useActivity } from '@/lib/queries/tasks';
-import { formatActivityTimeIn, todayIn } from '@/lib/scheduling';
+import { formatClockIn, todayIn } from '@/lib/scheduling';
 
 type ActivityItem = {
   id: string;
@@ -54,6 +60,8 @@ export function HouseholdActivityScreen({ showBack = false }: { showBack?: boole
     return map;
   }, [membersQuery.data]);
 
+  const memberNameList = useMemo(() => Array.from(memberNames.values()), [memberNames]);
+
   const groups = useMemo(() => {
     // A backfilled completion belongs on the day it happened, not the day it
     // was logged. Sort by that timestamp before grouping so groups stay in
@@ -71,6 +79,8 @@ export function HouseholdActivityScreen({ showBack = false }: { showBack?: boole
       title="Household activity"
       subtitle={active?.name ? `What's been happening in ${active.name}` : undefined}
       showBack={showBack}
+      refreshing={activityQuery.isRefetching}
+      onRefresh={() => void activityQuery.refetch()}
       right={
         <Pressable
           onPress={() => void activityQuery.refetch()}
@@ -103,8 +113,19 @@ export function HouseholdActivityScreen({ showBack = false }: { showBack?: boole
       ) : (
         <>
           {groups.map((group) => (
-            <View key={group.date} className="gap-2">
-              <SectionTitle>{group.label}</SectionTitle>
+            <View key={group.date} className="gap-1">
+              <SectionTitle
+                action={
+                  <AppText
+                    variant="mono"
+                    className="text-[10px] leading-[12px] text-on-surface-variant"
+                  >
+                    {group.items.length}
+                  </AppText>
+                }
+              >
+                {group.label}
+              </SectionTitle>
               <Card className="overflow-hidden p-0">
                 {group.items.map((item, index) => {
                   const actor = item.actor_id ? memberNames.get(item.actor_id) : undefined;
@@ -120,33 +141,75 @@ export function HouseholdActivityScreen({ showBack = false }: { showBack?: boole
                       : item.summary;
 
                   const actors = activityActors(item, (id) => memberNames.get(id));
-                  const actorDetail = actors
-                    ? [
-                        actors.performer ? `Done by ${actors.performer}` : null,
-                        actors.checkedBy ? `Checked by ${actors.checkedBy}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : '';
+                  const segments = splitActorNames(text, memberNameList);
+                  // The day group above the row already carries the date, so
+                  // the row itself only needs the clock time.
+                  const time = formatClockIn(activityTimestamp(item), timezone);
+                  const checkedBy = actors?.checkedBy ?? null;
+                  const checkerDetail = checkedBy
+                    ? `Checked by ${checkedBy} (${time})`
+                    : `(${time})`;
 
                   return (
                     <View
                       key={item.id}
                       className={
                         index < group.items.length - 1
-                          ? 'flex-row items-start gap-2.5 border-b border-border px-3.5 py-2.5'
-                          : 'flex-row items-start gap-2.5 px-3.5 py-2.5'
+                          ? 'border-b border-border/60 px-4 py-3'
+                          : 'px-4 py-3'
                       }
                     >
-                      <View className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                      <View className="flex-1 gap-0.5">
-                        <AppText variant="body" className="leading-5">
-                          {text}
-                        </AppText>
-                        {actorDetail ? <Muted className="text-2xs">{actorDetail}</Muted> : null}
-                        <Muted className="text-2xs">
-                          {formatActivityTimeIn(activityTimestamp(item), today, timezone)}
-                        </Muted>
+                      <View className="gap-1.5">
+                        <View
+                          accessible
+                          accessibilityLabel={text}
+                          className="flex-row flex-wrap items-start gap-y-1"
+                        >
+                          {segments.map((segment, segmentIndex) => {
+                            if (segment.name) {
+                              return <NameChip key={segmentIndex} name={segment.text} />;
+                            }
+                            // Let the action sentence take the rest of the line
+                            // and wrap underneath its names instead of dropping
+                            // to the next line as one unbreakable block.
+                            const isAction = segmentIndex === segments.length - 1;
+                            return (
+                              <AppText
+                                key={segmentIndex}
+                                variant="body"
+                                className="leading-5"
+                                style={
+                                  isAction
+                                    ? { flexBasis: 0, flexGrow: 1, flexShrink: 1 }
+                                    : { flexShrink: 1 }
+                                }
+                              >
+                                {segment.text}
+                              </AppText>
+                            );
+                          })}
+                        </View>
+                        {item.action === 'task_completed' ? (
+                          <View
+                            accessible
+                            accessibilityLabel={checkerDetail}
+                            className="flex-row flex-wrap items-center gap-x-1 gap-y-1"
+                          >
+                            {checkedBy ? (
+                              <>
+                                <Muted className="text-[11px] leading-4 text-on-surface">
+                                  Checked by
+                                </Muted>
+                                <NameChip name={checkedBy} size="sm" />
+                              </>
+                            ) : null}
+                            <Muted className="text-[11px] leading-4 text-on-surface">
+                              ({time})
+                            </Muted>
+                          </View>
+                        ) : (
+                          <Muted className="text-[11px] leading-4 text-on-surface">{time}</Muted>
+                        )}
                       </View>
                     </View>
                   );
@@ -157,15 +220,17 @@ export function HouseholdActivityScreen({ showBack = false }: { showBack?: boole
 
           {activityQuery.hasNextPage ? (
             <Button
-              variant="secondary"
-              fullWidth
+              variant="ghost"
+              size="sm"
               loading={activityQuery.isFetchingNextPage}
               onPress={() => void activityQuery.fetchNextPage()}
             >
               Load older activity
             </Button>
           ) : (
-            <Muted className="pb-2 text-center text-2xs">You&apos;ve reached the beginning.</Muted>
+            <Muted className="pb-2 text-center text-[11px] leading-4">
+              You&apos;ve reached the beginning.
+            </Muted>
           )}
         </>
       )}

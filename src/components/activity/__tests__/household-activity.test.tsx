@@ -94,15 +94,31 @@ describe('HouseholdActivityScreen', () => {
     await render(<HouseholdActivityScreen showBack />);
 
     expect(await screen.findByText('Household activity')).toBeTruthy();
-    expect(screen.getByText('Adarsh completed "Breakfast"')).toBeTruthy();
-    expect(screen.getByText('Done by Adarsh · Checked by Ankit')).toBeTruthy();
+    expect(screen.getByLabelText('Adarsh completed "Breakfast"')).toBeTruthy();
+    // The checker and the time share one line; the performer is only named in
+    // the summary, never repeated as "Done by".
+    expect(
+      screen.getByLabelText(/^Checked by Ankit \(\d{1,2}:\d{2} (AM|PM)\)$/),
+    ).toBeTruthy();
+    expect(screen.getByText('Checked by')).toBeTruthy();
+    expect(screen.queryByText('Done by')).toBeNull();
+    expect(screen.getByText(' completed "Breakfast"')).toBeTruthy();
+  });
+
+  it('keeps the time when the checker is no longer in the flat', async () => {
+    stub([{ ...completed, payload: { ...completed.payload, completed_by: 'gone-id' } }]);
+    await render(<HouseholdActivityScreen />);
+
+    expect(await screen.findByText('Household activity')).toBeTruthy();
+    expect(screen.queryByText('Checked by')).toBeNull();
+    expect(screen.getByLabelText(/^\(\d{1,2}:\d{2} (AM|PM)\)$/)).toBeTruthy();
   });
 
   it('keeps the existing actor prefix for non-completion actions', async () => {
     stub([created]);
     await render(<HouseholdActivityScreen />);
 
-    expect(await screen.findByText('Ankit created the task "Mopping"')).toBeTruthy();
+    expect(await screen.findByLabelText('Ankit created the task "Mopping"')).toBeTruthy();
   });
 
   it('offers the next page of older activity', async () => {

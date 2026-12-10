@@ -1,4 +1,4 @@
-import { activityActors, groupActivityByDay } from '@/lib/activity';
+import { activityActors, groupActivityByDay, splitActorNames } from '@/lib/activity';
 
 /**
  * Day grouping drives the whole activity feed layout, so the timezone
@@ -101,5 +101,67 @@ describe('activityActors', () => {
         nameFor,
       ),
     ).toEqual({ performer: null, checkedBy: null });
+  });
+});
+
+describe('splitActorNames', () => {
+  const names = ['Adarsh', 'Ankit', 'Anmol'];
+
+  it('splits a shared completion into name segments and the action', () => {
+    expect(splitActorNames('Adarsh & Anmol completed "Breakfast"', names)).toEqual([
+      { text: 'Adarsh', name: true },
+      { text: ' & ', name: false },
+      { text: 'Anmol', name: true },
+      { text: ' completed "Breakfast"', name: false },
+    ]);
+  });
+
+  it('handles comma-separated and "and" lists', () => {
+    expect(splitActorNames('Adarsh, Anmol & Ankit completed "Dinner"', names)).toEqual([
+      { text: 'Adarsh', name: true },
+      { text: ', ', name: false },
+      { text: 'Anmol', name: true },
+      { text: ' & ', name: false },
+      { text: 'Ankit', name: true },
+      { text: ' completed "Dinner"', name: false },
+    ]);
+    expect(
+      splitActorNames('Adarsh and Anmol completed "Dinner"', names).filter((s) => s.name),
+    ).toHaveLength(2);
+  });
+
+  it('splits the actor the screen prefixes to non-completion actions', () => {
+    expect(splitActorNames('Ankit created the task "Mopping"', names)).toEqual([
+      { text: 'Ankit', name: true },
+      { text: ' created the task "Mopping"', name: false },
+    ]);
+  });
+
+  it('prefers the longest matching name', () => {
+    expect(
+      splitActorNames('Ankit Sharma completed "Breakfast"', ['Ankit', 'Ankit Sharma'])[0],
+    ).toEqual({ text: 'Ankit Sharma', name: true });
+  });
+
+  it('does not highlight names that only appear in the task title', () => {
+    expect(splitActorNames('Adarsh updated the task "Ankit\'s laundry"', names)).toEqual([
+      { text: 'Adarsh', name: true },
+      { text: ' updated the task "Ankit\'s laundry"', name: false },
+    ]);
+  });
+
+  it('leaves summaries without a leading member name untouched', () => {
+    expect(splitActorNames('joined the household', names)).toEqual([
+      { text: 'joined the household', name: false },
+    ]);
+    expect(splitActorNames('Ankit joined the household', [])).toEqual([
+      { text: 'Ankit joined the household', name: false },
+    ]);
+  });
+
+  it('does not match a name that is only a prefix of a word', () => {
+    expect(splitActorNames('Ankita joined the household', names)).toEqual([
+      { text: 'Ankita joined the household', name: false },
+    ]);
   });
 });

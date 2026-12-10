@@ -434,19 +434,44 @@ The audit trail is now a first-class stack page instead of a hidden tab.
 - **All activity.** Every `activity_logs` row is shown newest first, grouped
   by day in the flat's timezone, 30 rows per page with **Load older
   activity**.
-- **Completion detail.** Each completion row adds an explicit
-  `Done by <performer> · Checked by <account>` line. The performer is
-  `performed_by` (who actually did the chore), the checker is `completed_by`
-  (the account that tapped the completion button), and the timestamp is
-  `performed_at`, so a chore logged late still reads as when it happened.
-  Names fall back to whatever the member list can resolve; the summary text
-  remains the source of truth for members who have left.
+- **Completion detail.** Each completion row adds a second line reading
+  `Checked by <account> (<time>)`, with the clock time taken from
+  `performed_at`, so a chore logged late still reads as when it happened. The
+  day group header carries the date, so rows show the time only. The performer
+  is only named in the summary, which already credits everyone who took part;
+  there is no separate `Done by` line. Names fall back to whatever the member
+  list can resolve; the summary text remains the source of truth for members
+  who have left.
+- **Name pills.** Performer names in the summary and the checker in the
+  `Checked by` line render as rounded tinted pills. The tint is derived from
+  the name, so a flatmate keeps the same colour across rows, and shared
+  completions show one pill per person. Only the leading actor names are split
+  from the action text, so a name that appears inside a quoted task title stays
+  plain. The pills sit inline with the sentence and wrap without breaking it
+  into columns; a long action wraps underneath its names instead of dropping
+  the whole sentence to a new line.
+- **Layout.** A quiet grouped list: each day header carries its label and a
+  small mono count, rows use 14 px body copy with 11 px metadata, and the old
+  leading bullet dots were removed so every row aligns to the card padding.
+  The `Checked by` label, its time and the standalone timestamps use the same
+  white as the summary; hierarchy comes from size and the tinted name pills.
+  The pills use a soft fill with no border and match the type size around
+  them. Pagination is a ghost text action, and the screen supports
+  pull-to-refresh alongside the header button.
 - Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, the same one
-  React Hook Form warning) and Jest **189 tests / 19 suites**.
+  React Hook Form warning) and Jest **197 tests / 19 suites**.
 - Verified on the emulator in v16: Home → **Feed** and Flat settings →
   **Household activity** both open the page with a working back button; a
   test completion rendered `Done by Preview User · Checked by Preview User`
-  with its time.
+  with its time. (v16 predates the `Checked by <name> (<time>)` layout.)
+- Verified the current layout in Expo Go on the emulator (We4): shared
+  completions, actor-prefixed rows and the completion detail line all render
+  the tinted pills with a full-radius edge, and completion rows read
+  `Checked by <name> (<time>)` with no separate `Done by` line. Every row
+  shows the clock time only; the day group header carries the date. Rows align
+  without bullet dots, the day counts sit at the end of each hairline, long
+  summaries wrap under their names, and the ghost **Load older activity**
+  action closes the list.
 
 ### Compact UI pass + push client hardening (10 Dec 2026)
 

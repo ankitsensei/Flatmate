@@ -44,6 +44,62 @@ export function activityActors(
   };
 }
 
+export type ActivityTextSegment = {
+  text: string;
+  /** True when the segment is a flatmate's name and should get a chip. */
+  name: boolean;
+};
+
+/**
+ * Splits the leading actor names off an activity summary so they can be
+ * highlighted separately.
+ *
+ * Completion summaries begin with the people who did the chore
+ * ("Adarsh & Anmol completed …"); every other action gets the actor prefixed
+ * by the screen. Only the leading names are split, so a task title that
+ * happens to contain a flatmate's name stays plain text.
+ */
+export function splitActorNames(text: string, names: string[]): ActivityTextSegment[] {
+  const candidates = Array.from(new Set(names.filter((name) => name.trim().length > 0))).sort(
+    (a, b) => b.length - a.length,
+  );
+  if (candidates.length === 0) return [{ text, name: false }];
+
+  const matchName = (value: string): string | null => {
+    for (const candidate of candidates) {
+      if (!value.startsWith(candidate)) continue;
+      const next = value.charAt(candidate.length);
+      if (next === '' || /\s|,|&/.test(next)) return candidate;
+    }
+    return null;
+  };
+
+  let name = matchName(text);
+  if (!name) return [{ text, name: false }];
+
+  const segments: ActivityTextSegment[] = [];
+  let rest = text;
+
+  while (name) {
+    segments.push({ text: name, name: true });
+    rest = rest.slice(name.length);
+
+    const separator = rest.match(/^(\s*(?:,|&|\band\b)\s*)/);
+    if (!separator) break;
+
+    const afterSeparator = rest.slice(separator[1].length);
+    const nextName = matchName(afterSeparator);
+    if (!nextName) break;
+
+    segments.push({ text: separator[1], name: false });
+    rest = afterSeparator;
+    name = nextName;
+  }
+
+  if (rest) segments.push({ text: rest, name: false });
+  return segments;
+}
+
 /**
  * When the feed row happened, from the flat's point of view.
  *
