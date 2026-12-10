@@ -97,7 +97,7 @@ export function CategoryIcon({
   category,
   icon,
   color,
-  size = 24,
+  size = 22,
   className,
 }: {
   category: TaskCategory;
@@ -121,7 +121,7 @@ export function CategoryIcon({
     <View
       style={{ backgroundColor: `${tint}1A`, borderColor: `${tint}33` }}
       className={cn(
-        'h-12 w-12 items-center justify-center rounded-md border',
+        'h-10 w-10 items-center justify-center rounded-md border',
         className,
       )}
     >

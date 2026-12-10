@@ -34,22 +34,30 @@ export function EmptyState({
   return (
     <View
       className={cn(
-        'items-center justify-center rounded-lg border border-dashed border-border bg-surface/50',
-        compact ? 'gap-2 px-5 py-7' : 'gap-3 px-6 py-10',
+        'items-center justify-center rounded-md border border-dashed border-border bg-surface/50',
+        compact ? 'gap-1.5 px-4 py-5' : 'gap-2.5 px-4 py-7',
         className,
       )}
     >
-      <View className="h-12 w-12 items-center justify-center rounded-md border border-primary/20 bg-primary/10">
-        <Icon size={22} color="#F7A5A5" />
+      <View
+        className={cn(
+          'items-center justify-center rounded-md border border-primary/20 bg-primary/10',
+          compact ? 'h-9 w-9' : 'h-10 w-10',
+        )}
+      >
+        <Icon size={compact ? 18 : 20} color="#F7A5A5" />
       </View>
 
-      <AppText variant="heading" className="text-center">
+      <AppText
+        variant={compact ? 'subheading' : 'heading'}
+        className="text-center"
+      >
         {title}
       </AppText>
       <Muted className="text-center leading-5">{message}</Muted>
 
       {actionLabel && onAction ? (
-        <Button size="sm" variant="secondary" onPress={onAction} className="mt-1">
+        <Button size="sm" variant="secondary" onPress={onAction} className="mt-0.5">
           {actionLabel}
         </Button>
       ) : null}

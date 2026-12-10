@@ -12,7 +12,7 @@ import { cn } from '@/components/ui/cn';
 export function Card({ className, ...rest }: ViewProps & { className?: string }) {
   return (
     <View
-      className={cn('rounded-lg border border-border bg-surface', className)}
+      className={cn('rounded-md border border-border bg-surface', className)}
       {...rest}
     />
   );
@@ -36,17 +36,17 @@ type TypographyVariant =
  * ratios and other tabular numbers.
  */
 const TYPE: Record<TypographyVariant, string> = {
-  display: 'font-heading text-display-lg uppercase',
-  title: 'font-heading text-display-md uppercase',
+  display: 'font-heading text-[28px] leading-[28px] tracking-[-0.56px] uppercase',
+  title: 'font-heading text-[20px] leading-[22px] tracking-[-0.4px] uppercase',
   // Same scale as `title`, without the all-caps treatment: for titles that
   // are user data (a task's name), where shouting the text would be wrong.
   entity: 'font-heading text-display-md',
   heading: 'font-heading text-headline-md',
-  subheading: 'font-label text-base',
-  body: 'font-sans text-[15px]',
+  subheading: 'font-label text-[15px]',
+  body: 'font-sans text-[14px]',
   caption: 'font-sans text-xs',
   label: 'font-label text-2xs uppercase tracking-[1.2px]',
-  numeral: 'font-heading text-numeral-lg',
+  numeral: 'font-heading text-[22px] leading-[22px] tracking-[-0.22px]',
   mono: 'font-mono text-sm',
 };
 
@@ -96,7 +96,7 @@ export function Muted({ className, ...rest }: TextProps & { className?: string }
   return (
     <Text
       className={cn(
-        'font-sans text-sm',
+        'font-sans text-[13px]',
         !hasTextColor(className) && 'text-on-surface-variant',
         className,
       )}

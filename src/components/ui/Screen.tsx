@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ChevronLeft } from '@/components/ui/icons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/Card';
@@ -26,6 +26,8 @@ export function Screen({
   className,
   children,
   footer,
+  refreshing = false,
+  onRefresh,
 }: {
   /** Small all-caps context line above the title. */
   eyebrow?: string;
@@ -40,12 +42,15 @@ export function Screen({
   children: React.ReactNode;
   /** Pinned action area (e.g. the "New task" button). */
   footer?: React.ReactNode;
+  /** Pull-to-refresh, for screens whose data changes often. */
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }) {
   const handleBack = onBack ?? (() => router.back());
 
   const header =
     title || eyebrow || showBack || right ? (
-      <View className="mb-5 flex-row items-start justify-between gap-3 px-5 pt-3">
+      <View className="mb-3 flex-row items-start justify-between gap-3 px-4 pt-2">
         <View className="flex-1 flex-row items-start gap-2">
           {showBack ? (
             <Pressable
@@ -53,14 +58,14 @@ export function Screen({
               accessibilityRole="button"
               accessibilityLabel="Go back"
               hitSlop={12}
-              className="-ml-2 mt-0.5 h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
+              className="-ml-1.5 mt-0.5 h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
             >
-              <ChevronLeft size={20} color="#FAFAFA" />
+              <ChevronLeft size={18} color="#FAFAFA" />
             </Pressable>
           ) : null}
           <View className="flex-1">
             {eyebrow ? (
-              <AppText variant="label" className="mb-1.5 text-primary">
+              <AppText variant="label" className="mb-1 text-primary">
                 {eyebrow}
               </AppText>
             ) : null}
@@ -70,7 +75,7 @@ export function Screen({
               </AppText>
             ) : null}
             {subtitle ? (
-              <AppText variant="caption" className="mt-1 text-on-surface-variant">
+              <AppText variant="caption" className="mt-0.5 text-on-surface-variant">
                 {subtitle}
               </AppText>
             ) : null}
@@ -82,17 +87,28 @@ export function Screen({
 
   const body = scroll ? (
     <ScrollView
-      contentContainerStyle={{ paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: 24 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#F7A5A5"
+            colors={['#F7A5A5']}
+            progressBackgroundColor="#1A1A1C"
+          />
+        ) : undefined
+      }
     >
       {header}
-      <View className={cn(padded && 'px-5', 'gap-4')}>{children}</View>
+      <View className={cn(padded && 'px-4', 'gap-3')}>{children}</View>
     </ScrollView>
   ) : (
     <View className="flex-1">
       {header}
-      <View className={cn(padded && 'px-5', 'flex-1 gap-4')}>{children}</View>
+      <View className={cn(padded && 'px-4', 'flex-1 gap-3')}>{children}</View>
     </View>
   );
 
@@ -103,7 +119,7 @@ export function Screen({
     >
       <View className="flex-1">{body}</View>
       {footer ? (
-        <View className="border-t border-border bg-background px-5 pb-4 pt-3">{footer}</View>
+        <View className="border-t border-border bg-background px-4 pb-3 pt-2.5">{footer}</View>
       ) : null}
     </SafeAreaView>
   );
@@ -123,7 +139,7 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <View className={cn('mb-3 mt-2 flex-row items-center gap-3', className)}>
+    <View className={cn('mb-2 mt-0.5 flex-row items-center gap-2.5', className)}>
       <AppText variant="label" className="text-on-surface-variant">
         {children}
       </AppText>

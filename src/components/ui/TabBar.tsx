@@ -3,7 +3,6 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AURA } from '@/components/ui/aura';
 import { cn } from '@/components/ui/cn';
 import {
   BarChart3,
@@ -51,9 +50,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityRole="tab"
         accessibilityLabel={label}
         accessibilityState={{ selected: active }}
-        className="flex-1 items-center gap-1 py-2 active:opacity-60"
+        className="flex-1 items-center gap-0.5 py-1.5 active:opacity-60"
       >
-        <Icon size={22} color={active ? '#F7A5A5' : '#71717A'} />
+        <Icon size={20} color={active ? '#F7A5A5' : '#71717A'} />
         <Text
           className={cn(
             'font-label text-3xs uppercase tracking-[1px]',
@@ -69,9 +68,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   return (
     <View
       className="border-t border-border bg-background"
-      style={{ paddingBottom: Math.max(insets.bottom, 10) }}
+      style={{ paddingBottom: Math.max(insets.bottom, 6) }}
     >
-      <View className="flex-row items-end px-2 pt-1">
+      <View className="flex-row items-end px-2 pt-0.5">
         {TABS.slice(0, 2).map(renderTab)}
 
         {isAdmin ? (
@@ -80,12 +79,11 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               onPress={() => router.push('/task/new')}
               accessibilityRole="button"
               accessibilityLabel="New task"
-              style={AURA}
-              className="-mt-7 h-14 w-14 items-center justify-center rounded-full border-4 border-background bg-primary active:opacity-80"
+              className="-mt-5 h-12 w-12 items-center justify-center rounded-full border-[3px] border-background bg-primary active:opacity-80"
             >
-              <Plus size={26} color="#1A1A1C" />
+              <Plus size={22} color="#1A1A1C" />
             </Pressable>
-            <Text className="mt-1 font-label text-3xs uppercase tracking-[1px] text-primary">
+            <Text className="mt-0.5 font-label text-3xs uppercase tracking-[1px] text-primary">
               New
             </Text>
           </View>
