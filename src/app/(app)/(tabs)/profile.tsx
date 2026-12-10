@@ -9,8 +9,8 @@ import {
   Users,
   X,
 } from '@/components/ui/icons';
-import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, Pressable, Switch, View } from 'react-native';
 
 import { Avatar, Badge } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
@@ -22,7 +22,11 @@ import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useActiveHousehold } from '@/lib/household/active-household';
-import { syncDailyReminder } from '@/lib/notifications';
+import {
+  registerForPush,
+  syncDailyReminder,
+  type PushRegistration,
+} from '@/lib/notifications';
 import { useMembers } from '@/lib/queries/household';
 import {
   useNotificationPrefs,
@@ -48,9 +52,41 @@ export default function ProfileScreen() {
 
   const [prefError, setPrefError] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [push, setPush] = useState<PushRegistration | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
 
   const prefs = prefsQuery.data;
   const isAdmin = active?.role === 'admin';
+
+  const refreshPush = useCallback(async () => {
+    if (!user) return;
+    setPush(await registerForPush(user.id, { prompt: false }));
+  }, [user]);
+
+  useEffect(() => {
+    const handle = requestIdleCallback(() => void refreshPush(), { timeout: 1_000 });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshPush();
+    });
+    return () => {
+      cancelIdleCallback(handle);
+      subscription.remove();
+    };
+  }, [refreshPush]);
+
+  const enablePush = async () => {
+    if (!user?.id || pushBusy) return;
+    if (push?.status === 'denied') {
+      await Linking.openSettings().catch(() => undefined);
+      return;
+    }
+    setPushBusy(true);
+    try {
+      setPush(await registerForPush(user.id, { prompt: true }));
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const savePatch = async (patch: PrefPatch) => {
     if (!user || !activeId) return;
@@ -74,11 +110,11 @@ export default function ProfileScreen() {
   return (
     <Screen eyebrow="Account" title="Profile">
       {/* Identity */}
-      <Card className="flex-row items-center gap-4 p-4">
+      <Card className="flex-row items-center gap-3.5 p-3.5">
         <Avatar
           name={profile?.full_name ?? user?.email ?? 'You'}
           uri={profile?.avatar_url}
-          size={64}
+          size={56}
         />
         <View className="flex-1 gap-1">
           <AppText variant="heading" numberOfLines={1}>
@@ -113,7 +149,13 @@ export default function ProfileScreen() {
       {/* Notifications — per flat */}
       <SectionTitle>Notifications · {active?.name ?? 'your flat'}</SectionTitle>
       <Card className="overflow-hidden p-0">
-        <View className="flex-row items-center gap-3 px-4 py-3.5">
+        <PushStatusRow
+          push={push}
+          busy={pushBusy}
+          onPress={() => void enablePush()}
+        />
+
+        <View className="flex-row items-center gap-3 px-3.5 py-3">
           <Bell size={17} color="#F7A5A5" />
           <View className="flex-1">
             <AppText variant="subheading">Daily reminder</AppText>
@@ -237,6 +279,50 @@ export default function ProfileScreen() {
   );
 }
 
+/** Shows whether this phone can actually receive remote push. */
+function PushStatusRow({
+  push,
+  busy,
+  onPress,
+}: {
+  push: PushRegistration | null;
+  busy: boolean;
+  onPress: () => void;
+}) {
+  const status = push?.status;
+  const description =
+    status === 'registered'
+      ? 'This phone alerts you when a flatmate finishes a chore.'
+      : status === 'denied'
+        ? 'Blocked in system settings. Allow notifications to get alerts.'
+        : status === 'unsupported'
+          ? 'Remote push needs a physical phone.'
+          : status === 'error'
+            ? (push?.message ?? 'Could not turn on push on this phone.')
+            : status === 'undetermined'
+              ? 'Allow notifications to hear when a flatmate finishes a chore.'
+              : 'Checking this phone…';
+
+  return (
+    <View className="flex-row items-center gap-3 border-b border-border px-3.5 py-3">
+      <Bell size={17} color="#F7A5A5" />
+      <View className="flex-1">
+        <AppText variant="subheading">Push alerts</AppText>
+        <Muted className="text-2xs">{description}</Muted>
+      </View>
+      {status === 'registered' ? (
+        <Badge tone="success">On</Badge>
+      ) : status === 'unsupported' ? (
+        <Badge tone="neutral">Unavailable</Badge>
+      ) : (
+        <Button size="sm" variant="secondary" loading={busy} onPress={onPress}>
+          {status === 'denied' ? 'Settings' : status === 'error' ? 'Retry' : 'Enable'}
+        </Button>
+      )}
+    </View>
+  );
+}
+
 /** One toggle row inside the notifications card. */
 function PrefRow({
   label,
@@ -252,7 +338,7 @@ function PrefRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <View className="flex-row items-center gap-3 border-t border-border px-4 py-3.5">
+    <View className="flex-row items-center gap-3 border-t border-border px-3.5 py-3">
       <View className="flex-1">
         <AppText variant="subheading">{label}</AppText>
         <Muted className="text-2xs">{hint}</Muted>
@@ -283,7 +369,7 @@ function ReminderTimeRow({
   const dirty = draft !== time;
 
   return (
-    <View className="flex-row items-end gap-2 border-t border-border px-4 py-3">
+    <View className="flex-row items-end gap-2 border-t border-border px-3.5 py-3">
       <View className="flex-1">
         <Input
           label="Remind me at"
@@ -400,8 +486,8 @@ function NavRow({
       accessibilityRole="button"
       className={
         last
-          ? 'flex-row items-center gap-3 px-4 py-3.5 active:opacity-70'
-          : 'flex-row items-center gap-3 border-b border-border px-4 py-3.5 active:opacity-70'
+          ? 'flex-row items-center gap-3 px-3.5 py-3 active:opacity-70'
+          : 'flex-row items-center gap-3 border-b border-border px-3.5 py-3 active:opacity-70'
       }
     >
       {icon}

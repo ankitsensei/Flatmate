@@ -1,13 +1,13 @@
 import { Redirect, router, Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { ActiveHouseholdProvider, useActiveHousehold } from '@/lib/household/active-household';
-import { registerForPush } from '@/lib/notifications';
+import { configurePushChannel, registerForPush } from '@/lib/notifications';
 
 /**
  * Authenticated area.
@@ -41,20 +41,32 @@ function HouseholdGate() {
 
   // Register the push token in the background — after the first screen has
   // painted, so the permission prompt and token request never compete with
-  // the dashboard's own queries.
+  // the dashboard's own queries. A token refresh on every foreground keeps
+  // the stored address current without asking for permission again.
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    const handle = requestIdleCallback(
-      () => {
-        if (cancelled) return;
-        void registerForPush(userId);
-      },
-      { timeout: 5_000 },
-    );
+    let lastRun = 0;
+
+    void configurePushChannel();
+
+    const run = (prompt: boolean) => {
+      if (cancelled) return;
+      const now = Date.now();
+      if (now - lastRun < 10_000) return;
+      lastRun = now;
+      void registerForPush(userId, { prompt });
+    };
+
+    const handle = requestIdleCallback(() => run(true), { timeout: 5_000 });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') run(false);
+    });
+
     return () => {
       cancelled = true;
       cancelIdleCallback(handle);
+      subscription.remove();
     };
   }, [userId]);
 

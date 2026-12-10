@@ -15,6 +15,7 @@ import {
   parseRecoveryLink,
   recoveryErrorMessage,
 } from '@/lib/auth/recovery';
+import { unregisterForPush } from '@/lib/notifications';
 import { assertConfigured, supabase } from '@/lib/supabase/client';
 import { toUserMessage } from '@/lib/supabase/errors';
 import type { Profile } from '@/types/domain';
@@ -224,6 +225,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!assertSafe()) return;
+    // Stop this phone receiving the departing member's completion alerts.
+    await unregisterForPush(session?.user.id ?? null);
     try {
       await supabase.auth.signOut();
     } catch {
@@ -234,7 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsPasswordRecovery(false);
     setIsRecoveryProcessing(false);
     setRecoveryError(null);
-  }, []);
+  }, [session?.user.id]);
 
   const clearRecoveryError = useCallback(() => setRecoveryError(null), []);
 
