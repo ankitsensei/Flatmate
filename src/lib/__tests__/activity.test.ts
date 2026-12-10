@@ -1,4 +1,4 @@
-import { groupActivityByDay } from '@/lib/activity';
+import { activityActors, groupActivityByDay } from '@/lib/activity';
 
 /**
  * Day grouping drives the whole activity feed layout, so the timezone
@@ -51,5 +51,55 @@ describe('groupActivityByDay', () => {
     ];
     const groups = groupActivityByDay(items, '2026-01-11', tz);
     expect(groups[0]!.items.map((i) => i.id)).toEqual(['1', '2', '3']);
+  });
+});
+
+describe('activityActors', () => {
+  const names = new Map([
+    ['performer-id', 'Adarsh'],
+    ['checker-id', 'Ankit'],
+  ]);
+  const nameFor = (id: string) => names.get(id);
+
+  it('returns the performer and the account that tapped the button', () => {
+    expect(
+      activityActors(
+        {
+          action: 'task_completed',
+          payload: { performed_by: 'performer-id', completed_by: 'checker-id' },
+        },
+        nameFor,
+      ),
+    ).toEqual({ performer: 'Adarsh', checkedBy: 'Ankit' });
+  });
+
+  it('returns null for non-completion actions', () => {
+    expect(
+      activityActors({ action: 'task_created', payload: {} }, nameFor),
+    ).toBeNull();
+  });
+
+  it('leaves names null when the member is no longer in the flat', () => {
+    expect(
+      activityActors(
+        {
+          action: 'task_completed',
+          payload: { performed_by: 'gone-id', completed_by: 'checker-id' },
+        },
+        nameFor,
+      ),
+    ).toEqual({ performer: null, checkedBy: 'Ankit' });
+  });
+
+  it('ignores malformed payload ids', () => {
+    expect(
+      activityActors(
+        {
+          action: 'task_completed',
+          payload: { performed_by: 42, completed_by: null },
+        },
+        nameFor,
+      ),
+    ).toEqual({ performer: null, checkedBy: null });
   });
 });

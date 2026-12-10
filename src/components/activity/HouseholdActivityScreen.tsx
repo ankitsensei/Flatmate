@@ -1,34 +1,47 @@
-import { Activity as ActivityIcon, RefreshCw } from '@/components/ui/icons';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { groupActivityByDay, activityTimestamp } from '@/lib/activity';
+import { Activity as ActivityIcon, RefreshCw } from '@/components/ui/icons';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
+import { activityActors, groupActivityByDay, activityTimestamp } from '@/lib/activity';
 import { useActiveHousehold } from '@/lib/household/active-household';
 import { useMembers } from '@/lib/queries/household';
 import { useActivity } from '@/lib/queries/tasks';
 import { formatActivityTimeIn, todayIn } from '@/lib/scheduling';
 
+type ActivityItem = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  summary: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+};
+
 /**
- * Activity — the flat's timeline.
+ * Household activity — the flat's complete audit trail.
  *
  * Every mutation writes an activity row (mostly from database triggers), so
- * this feed is the audit trail: who completed what, who joined, what changed.
- * Newest first, grouped by day, with cursor pagination.
+ * this feed shows who completed what, when the chore was actually done, and
+ * which account tapped the completion button. Newest first, grouped by day,
+ * with cursor pagination.
  */
-export default function ActivityScreen() {
+export function HouseholdActivityScreen({ showBack = false }: { showBack?: boolean }) {
   const { active, activeId } = useActiveHousehold();
   const householdId = activeId ?? undefined;
-  const today = todayIn(active?.timezone ?? 'Asia/Kolkata');
+  const timezone = active?.timezone ?? 'Asia/Kolkata';
+  const today = todayIn(timezone);
 
   const activityQuery = useActivity(householdId);
   const membersQuery = useMembers(householdId);
 
-  const items = useMemo(
+  const items = useMemo<ActivityItem[]>(
     () => activityQuery.data?.pages.flatMap((p) => p.items) ?? [],
     [activityQuery.data],
   );
@@ -49,21 +62,15 @@ export default function ActivityScreen() {
       const delta = Date.parse(activityTimestamp(b)) - Date.parse(activityTimestamp(a));
       return Number.isNaN(delta) ? 0 : delta;
     });
-    return groupActivityByDay(
-      ordered,
-      today,
-      active?.timezone ?? 'Asia/Kolkata',
-      activityTimestamp,
-    );
-  }, [items, today, active?.timezone]);
-
-  const isLoading = activityQuery.isLoading;
+    return groupActivityByDay(ordered, today, timezone, activityTimestamp);
+  }, [items, today, timezone]);
 
   return (
     <Screen
       eyebrow="Audit trail"
-      title="Activity"
+      title="Household activity"
       subtitle={active?.name ? `What's been happening in ${active.name}` : undefined}
+      showBack={showBack}
       right={
         <Pressable
           onPress={() => void activityQuery.refetch()}
@@ -76,7 +83,7 @@ export default function ActivityScreen() {
         </Pressable>
       }
     >
-      {isLoading ? (
+      {activityQuery.isLoading ? (
         <ListSkeleton count={5} />
       ) : activityQuery.isError ? (
         <Card className="gap-3 p-4">
@@ -112,6 +119,16 @@ export default function ActivityScreen() {
                       ? `${actor} ${item.summary}`
                       : item.summary;
 
+                  const actors = activityActors(item, (id) => memberNames.get(id));
+                  const actorDetail = actors
+                    ? [
+                        actors.performer ? `Done by ${actors.performer}` : null,
+                        actors.checkedBy ? `Checked by ${actors.checkedBy}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : '';
+
                   return (
                     <View
                       key={item.id}
@@ -126,12 +143,9 @@ export default function ActivityScreen() {
                         <AppText variant="body" className="leading-5">
                           {text}
                         </AppText>
+                        {actorDetail ? <Muted className="text-2xs">{actorDetail}</Muted> : null}
                         <Muted className="text-2xs">
-                          {formatActivityTimeIn(
-                            activityTimestamp(item),
-                            today,
-                            active?.timezone ?? 'Asia/Kolkata',
-                          )}
+                          {formatActivityTimeIn(activityTimestamp(item), today, timezone)}
                         </Muted>
                       </View>
                     </View>

@@ -421,6 +421,27 @@ release builds:
   21.76 MB and dex from 6.49 MB to 6.06 MB. See **Latest builds** for the
   full entry.
 
+### Household activity page (10 Dec 2026)
+
+The audit trail is now a first-class stack page instead of a hidden tab.
+
+- **Route.** `/household/activity` opens from the Home feed's **Feed** link
+  and from Flat settings → **Household activity**, with a normal back button.
+  The old hidden `(tabs)/activity` route was removed; the feed lives in one
+  shared `HouseholdActivityScreen` component.
+- **All activity.** Every `activity_logs` row is shown newest first, grouped
+  by day in the flat's timezone, 30 rows per page with **Load older
+  activity**.
+- **Completion detail.** Each completion row adds an explicit
+  `Done by <performer> · Checked by <account>` line. The performer is
+  `performed_by` (who actually did the chore), the checker is `completed_by`
+  (the account that tapped the completion button), and the timestamp is
+  `performed_at`, so a chore logged late still reads as when it happened.
+  Names fall back to whatever the member list can resolve; the summary text
+  remains the source of truth for members who have left.
+- Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, the same one
+  React Hook Form warning) and Jest **189 tests / 19 suites**.
+
 ### Compact UI pass + push client hardening (10 Dec 2026)
 
 The UI was tightened rather than redesigned: same Midnight Categorical

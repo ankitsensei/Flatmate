@@ -336,7 +336,7 @@ export default function DashboardScreen() {
         action={
           <SectionLink
             label="Feed"
-            onPress={() => router.push('/(app)/(tabs)/activity')}
+            onPress={() => router.push('/(app)/household/activity')}
           />
         }
       >

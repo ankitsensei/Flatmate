@@ -6,9 +6,9 @@ import { palette } from '@/config/theme';
 /**
  * Tab navigator.
  *
- * The visual bar is the custom `TabBar` (four tabs + centre FAB). Activity is
- * still a route — it is reachable from the Home feed — but it is hidden from
- * the bar with `href: null`.
+ * The visual bar is the custom `TabBar` (four tabs + centre FAB). Household
+ * activity is a stack screen under `/household/activity` so it can open from
+ * the Home feed or Flat settings with a normal back button.
  */
 export default function TabsLayout() {
   return (
@@ -21,7 +21,6 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
-      <Tabs.Screen name="activity" options={{ title: 'Activity', href: null }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronRight, LogOut, Users, UserPlus } from '@/components/ui/icons';
+import { Check, ChevronRight, History, LogOut, Users, UserPlus } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -132,6 +132,11 @@ export default function SettingsScreen() {
           label="Members"
           value={membersQuery.data ? `${membersQuery.data.length}` : undefined}
           onPress={() => router.push('/(app)/household/members')}
+        />
+        <NavRow
+          icon={<History size={17} color="#A1A1AA" />}
+          label="Household activity"
+          onPress={() => router.push('/(app)/household/activity')}
         />
         <NavRow
           icon={<UserPlus size={17} color="#A1A1AA" />}

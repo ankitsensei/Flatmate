@@ -15,6 +15,36 @@ type FeedItem = {
 };
 
 /**
+ * Who did the chore and who tapped the completion button.
+ *
+ * The database stores both: `performed_by` is the flatmate who actually did
+ * the work, `completed_by` is the account that submitted the sheet. They
+ * differ whenever someone marks a chore done on another flatmate's behalf,
+ * which is exactly the case the activity feed needs to make visible.
+ */
+export type ActivityActors = {
+  performer: string | null;
+  checkedBy: string | null;
+};
+
+export function activityActors(
+  item: { action: string; payload?: Record<string, unknown> },
+  nameFor: (userId: string) => string | undefined,
+): ActivityActors | null {
+  if (item.action !== 'task_completed') return null;
+
+  const performedBy = item.payload?.performed_by;
+  const completedBy = item.payload?.completed_by;
+
+  return {
+    performer:
+      typeof performedBy === 'string' ? (nameFor(performedBy) ?? null) : null,
+    checkedBy:
+      typeof completedBy === 'string' ? (nameFor(completedBy) ?? null) : null,
+  };
+}
+
+/**
  * When the feed row happened, from the flat's point of view.
  *
  * A completion logged today for a chore done last Friday carries the real
