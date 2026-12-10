@@ -428,7 +428,9 @@ The audit trail is now a first-class stack page instead of a hidden tab.
 - **Route.** `/household/activity` opens from the Home feed's **Feed** link
   and from Flat settings → **Household activity**, with a normal back button.
   The old hidden `(tabs)/activity` route was removed; the feed lives in one
-  shared `HouseholdActivityScreen` component.
+  shared `HouseholdActivityScreen` component. This also fixes the Home
+  **Feed** button, which pointed at the hidden tab route and did nothing when
+  tapped.
 - **All activity.** Every `activity_logs` row is shown newest first, grouped
   by day in the flat's timezone, 30 rows per page with **Load older
   activity**.
@@ -441,6 +443,10 @@ The audit trail is now a first-class stack page instead of a hidden tab.
   remains the source of truth for members who have left.
 - Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, the same one
   React Hook Form warning) and Jest **189 tests / 19 suites**.
+- Verified on the emulator in v16: Home → **Feed** and Flat settings →
+  **Household activity** both open the page with a working back button; a
+  test completion rendered `Done by Preview User · Checked by Preview User`
+  with its time.
 
 ### Compact UI pass + push client hardening (10 Dec 2026)
 
@@ -878,6 +884,26 @@ download link you can send to anyone on Android.
 
 ### Latest builds
 
+**v16 — household activity page and fixed Feed link (10 Dec 2026)**
+
+- **APK:** https://expo.dev/artifacts/eas/hWAfwIvOao8Gbm9NIWf4PJIA5ON4YuoB7U-l4ein_p8.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/3098f74b-9193-4236-b6b3-015d96dbf39b
+- versionName `1.0.0`, versionCode `16`, commit `e7960f1`, **29.76 MB**
+  (`29,758,505` bytes), arm64-v8a only
+- Adds the **Household activity** stack page: every activity row, grouped by
+  day, with `Done by <performer> · Checked by <account>` and the actual
+  completion time on task completions. Reachable from Home → **Feed** and
+  Flat settings → **Household activity**.
+- Fixes the Home **Feed** button, which pointed at a hidden tab route and did
+  nothing when tapped. The hidden `(tabs)/activity` route was removed.
+- Verified on the Android emulator: both entry points open the page with a
+  working back button, and a real completion rendered the performer, checker
+  and time. Launch took **468 ms** after install.
+- Push notifications are unchanged from v14: still built without
+  `google-services.json` and without an FCM V1 credential.
+- Supersedes v14; includes the new brand, compact UI, size work and password
+  reset fix.
+
 **v14 — size optimisation and brand refresh (10 Dec 2026)**
 
 - **APK:** https://expo.dev/artifacts/eas/N4qLn7KIUbYNZGnjPQlwWE3vUnzi0Em6E-Fgra7mcnk.apk
@@ -891,7 +917,7 @@ download link you can send to anyone on Android.
 - Includes the new brand mark, the compact UI and push client hardening, and
   removes `expo-image-picker`, `expo-secure-store`, the unused GIF/WebP
   decoders, template assets and dead code. It supersedes v13 for password
-  resets.
+  resets; v16 supersedes this build.
 - Launch on the Android emulator: 853 ms on the first run, then 704 ms and
   551 ms warm. No startup errors in logcat.
 - **Push notifications still will not arrive:** built without
