@@ -4,7 +4,6 @@ import {
   Activity as ActivityIcon,
   ArrowRight,
   CheckCircle2,
-  CircleDashed,
   CloudOff,
   RefreshCw,
   Settings,
@@ -13,19 +12,15 @@ import {
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AURA } from '@/components/ui/aura';
 import { Avatar } from '@/components/ui/Badge';
 import { AppText, Card, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { MetricTile } from '@/components/ui/MetricTile';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { Screen, SectionTitle } from '@/components/ui/Screen';
 import { TaskCard } from '@/components/task/TaskCard';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useActiveHousehold } from '@/lib/household/active-household';
-import { joinNames } from '@/lib/names';
 import { useOfflineQueue } from '@/lib/offline/queue';
 import {
   materializeNotice,
@@ -33,7 +28,6 @@ import {
   useCompletionsForDate,
   useDayAssignments,
   useMaterializeAssignments,
-  useRecentCompletions,
   useRotations,
   useUndoCompletion,
 } from '@/lib/queries/tasks';
@@ -67,7 +61,6 @@ export default function DashboardScreen() {
   const materializeQuery = useMaterializeAssignments(householdId, today);
   const completionsQuery = useCompletionsForDate(householdId, today);
   const rotationsQuery = useRotations(householdId);
-  const recentQuery = useRecentCompletions(householdId, 5);
   const activityQuery = useActivity(householdId);
   const { pendingCount, isOnline, refresh } = useOfflineQueue();
   const undoMutation = useUndoCompletion();
@@ -87,8 +80,7 @@ export default function DashboardScreen() {
     assignments.length > 0 ? Math.round((done.length / assignments.length) * 100) : 0;
 
   const rotations = (rotationsQuery.data ?? []).filter((r) => r.task.state === 'active');
-  const recent = recentQuery.data ?? [];
-  const activities = activityQuery.data?.pages.flatMap((p) => p.items).slice(0, 5) ?? [];
+  const activities = activityQuery.data?.pages.flatMap((p) => p.items).slice(0, 3) ?? [];
 
   const loading =
     assignmentsQuery.isLoading ||
@@ -101,6 +93,13 @@ export default function DashboardScreen() {
 
   const scheduleNotice = materializeNotice(materializeQuery.error, isOnline);
 
+  const refreshing =
+    assignmentsQuery.isFetching ||
+    completionsQuery.isFetching ||
+    rotationsQuery.isFetching ||
+    activityQuery.isFetching ||
+    materializeQuery.isFetching;
+
   const refreshAll = async () => {
     // Regenerate dated rows first so the refetch below sees a full day.
     await materializeQuery.refetch();
@@ -108,8 +107,8 @@ export default function DashboardScreen() {
       assignmentsQuery.refetch(),
       completionsQuery.refetch(),
       rotationsQuery.refetch(),
-      recentQuery.refetch(),
       membersQuery.refetch(),
+      activityQuery.refetch(),
     ]);
     await queryClient.invalidateQueries({ queryKey: ['activity'] });
   };
@@ -125,18 +124,17 @@ export default function DashboardScreen() {
 
   return (
     <Screen
-      eyebrow={formatLongDate(today)}
-      title={greeting(profile?.full_name ?? user?.email ?? '')}
-      subtitle={active?.name ?? 'Your flat'}
+      eyebrow={`${formatLongDate(today)} · ${active?.name ?? 'Your flat'}`}
+      title={greeting(profile?.full_name ?? '')}
       right={
         <View className="flex-row items-center gap-2">
           <Pressable
             onPress={() => router.push('/(app)/household/settings')}
             accessibilityLabel="Flat settings"
             hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
+            className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
           >
-            <Settings size={18} color="#FAFAFA" />
+            <Settings size={16} color="#FAFAFA" />
           </Pressable>
           <Pressable
             onPress={() => router.push('/(app)/(tabs)/profile')}
@@ -146,11 +144,13 @@ export default function DashboardScreen() {
             <Avatar
               name={profile?.full_name ?? 'You'}
               uri={profile?.avatar_url}
-              size={36}
+              size={32}
             />
           </Pressable>
         </View>
       }
+      refreshing={refreshing}
+      onRefresh={() => void refreshAll()}
     >
       {/* Sync status — never claim something synced when it has not. */}
       {!isOnline || pendingCount > 0 ? (
@@ -197,64 +197,43 @@ export default function DashboardScreen() {
         </View>
       ) : null}
 
-      {/* Focal bar — the one place on this screen allowed a coloured aura. */}
-      <View style={AURA} className="rounded-xl border border-primary/30 bg-primary/10 p-5">
-        <View className="flex-row items-start justify-between gap-4">
-          <View className="flex-1">
-            <AppText variant="label" className="text-primary">
-              Today&apos;s progress
-            </AppText>
-            <View className="mt-2 flex-row items-baseline gap-2">
-              <AppText variant="display">{done.length}</AppText>
-              <AppText variant="heading" className="text-on-surface-variant">
-                / {assignments.length}
-              </AppText>
-            </View>
-            <Muted className="mt-1 text-xs">
-              {assignments.length === 0
-                ? 'Nothing scheduled — enjoy the day off.'
-                : pending.length === 0
-                  ? 'Everything is done. Nice.'
-                  : `${pending.length} still to do`}
-            </Muted>
-          </View>
-          <View className="items-end">
-            <AppText variant="mono" className="text-2xl text-primary">
-              {progress}%
-            </AppText>
-            <AppText variant="label" className="mt-1 text-on-surface-variant">
-              Done
-            </AppText>
-          </View>
+      {/* Focal bar — the one place on this screen with a coloured wash. */}
+      <View className="rounded-lg border border-primary/25 bg-primary/5 p-4">
+        <View className="flex-row items-center justify-between">
+          <AppText variant="label" className="text-primary">
+            Today
+          </AppText>
+          <AppText variant="caption" className="text-on-surface-variant">
+            {progress}% done
+          </AppText>
         </View>
-        <View className="mt-4 h-2 overflow-hidden rounded-full bg-background">
+
+        <View className="mt-1 flex-row items-baseline gap-1.5">
+          <AppText variant="display">{done.length}</AppText>
+          <AppText variant="heading" className="text-on-surface-variant">
+            / {assignments.length}
+          </AppText>
+          <Muted className="ml-1 flex-1 text-xs" numberOfLines={1}>
+            {assignments.length === 0
+              ? 'Nothing scheduled — enjoy the day off.'
+              : pending.length === 0
+                ? 'Everything is done. Nice.'
+                : `${pending.length} still to do`}
+          </Muted>
+        </View>
+
+        <View className="mt-3 h-1.5 overflow-hidden rounded-full bg-background">
           <View
             className="h-full rounded-full bg-primary"
             style={{ width: `${progress}%` }}
           />
         </View>
-      </View>
 
-      {/* Summary */}
-      <View className="flex-row gap-2.5">
-        <MetricTile
-          icon={<CheckCircle2 size={16} color="#4ADE80" />}
-          value={done.length}
-          label="Done"
-          tint="#4ADE80"
-        />
-        <MetricTile
-          icon={<CircleDashed size={16} color="#FCE570" />}
-          value={pending.length}
-          label="Pending"
-          tint="#FCE570"
-        />
-        <MetricTile
-          icon={<TriangleAlert size={16} color="#EF4444" />}
-          value={overdueCount}
-          label="Overdue"
-          tint="#EF4444"
-        />
+        <View className="mt-3 flex-row items-center gap-4">
+          <ProgressStat color="#4ADE80" value={done.length} label="Done" />
+          <ProgressStat color="#FCE570" value={pending.length} label="Pending" />
+          <ProgressStat color="#EF4444" value={overdueCount} label="Overdue" />
+        </View>
       </View>
 
       {/* Due today */}
@@ -272,19 +251,26 @@ export default function DashboardScreen() {
       {loading ? (
         <ListSkeleton count={2} />
       ) : assignments.length === 0 ? (
-        <EmptyState
-          icon={CheckCircle2}
-          title="Nothing scheduled today"
-          message={
-            isAdmin
-              ? 'Your flat has no dated chores for today. Add a task or enjoy the day off.'
-              : 'Your flat has no dated chores for today. Enjoy the day off — a flat admin can add one.'
-          }
-          actionLabel={isAdmin ? 'Create a task' : undefined}
-          onAction={isAdmin ? () => router.push('/(app)/task/new') : undefined}
-        />
+        <View className="flex-row items-center gap-3 rounded-md border border-dashed border-border px-3.5 py-3">
+          <CheckCircle2 size={18} color="#4ADE80" />
+          <View className="flex-1">
+            <AppText variant="subheading">Nothing scheduled today</AppText>
+            <Muted className="text-2xs">
+              {isAdmin ? 'Add a task or enjoy the day off.' : 'Enjoy the day off.'}
+            </Muted>
+          </View>
+          {isAdmin ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => router.push('/(app)/task/new')}
+            >
+              Add
+            </Button>
+          ) : null}
+        </View>
       ) : (
-        <View className="gap-2.5">
+        <View className="gap-2">
           {assignments.map((assignment) => {
             const completion = todayCompletions.get(assignment.id);
             return (
@@ -345,67 +331,6 @@ export default function DashboardScreen() {
         </>
       ) : null}
 
-      {/* Recently completed */}
-      {recent.length > 0 ? (
-        <>
-          <SectionTitle
-            action={
-              <SectionLink
-                label="See all"
-                onPress={() => router.push('/(app)/(tabs)/activity')}
-              />
-            }
-          >
-            Recently done
-          </SectionTitle>
-          <Card className="overflow-hidden p-0">
-            {recent.map((completion, index) => {
-              const doerIds = [completion.performed_by, ...completion.contributors];
-              const doerNames = doerIds
-                .map((id) => members.find((m) => m.user_id === id)?.profile.full_name)
-                .filter((name): name is string => Boolean(name));
-              const submitter = members.find((m) => m.user_id === completion.completed_by);
-              const recordedBy =
-                submitter && !doerIds.includes(submitter.user_id) ? submitter : undefined;
-              return (
-                <View
-                  key={completion.id}
-                  className={
-                    index < recent.length - 1
-                      ? 'flex-row items-center gap-3 border-b border-border px-4 py-3'
-                      : 'flex-row items-center gap-3 px-4 py-3'
-                  }
-                >
-                  <CategoryIcon
-                    category={completion.task?.category ?? 'other'}
-                    icon={completion.task?.icon}
-                    color={completion.task?.color}
-                  />
-                  <View className="flex-1">
-                    <AppText variant="subheading" numberOfLines={1}>
-                      {completion.task?.title ?? 'Chore'}
-                    </AppText>
-                    <Muted className="mt-0.5 text-2xs">
-                      {doerNames.length > 0 ? joinNames(doerNames) : 'Someone'}
-                      {recordedBy
-                        ? ` · recorded by ${recordedBy.profile.full_name}`
-                        : ''}
-                    </Muted>
-                  </View>
-                  <Muted className="text-2xs">
-                    {formatActivityTimeIn(
-                      completion.performed_at ?? completion.created_at,
-                      today,
-                      active?.timezone ?? 'UTC',
-                    )}
-                  </Muted>
-                </View>
-              );
-            })}
-          </Card>
-        </>
-      ) : null}
-
       {/* Activity preview */}
       <SectionTitle
         action={
@@ -434,11 +359,11 @@ export default function DashboardScreen() {
               key={item.id}
               className={
                 index < activities.length - 1
-                  ? 'flex-row items-start gap-3 border-b border-border px-4 py-3'
-                  : 'flex-row items-start gap-3 px-4 py-3'
+                  ? 'flex-row items-start gap-2.5 border-b border-border px-3.5 py-2.5'
+                  : 'flex-row items-start gap-2.5 px-3.5 py-2.5'
               }
             >
-              <View className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
+              <View className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
               <View className="flex-1">
                 <AppText variant="body" className="leading-5">
                   {item.summary}
@@ -451,17 +376,30 @@ export default function DashboardScreen() {
           ))}
         </Card>
       )}
-
-      {/* Refresh */}
-      <Button
-        variant="secondary"
-        fullWidth
-        icon={<RefreshCw size={14} color="#FAFAFA" />}
-        onPress={() => void refreshAll()}
-      >
-        Refresh
-      </Button>
     </Screen>
+  );
+}
+
+/** Compact count inside the daily progress card. */
+function ProgressStat({
+  color,
+  value,
+  label,
+}: {
+  color: string;
+  value: number;
+  label: string;
+}) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+      <AppText variant="mono" className="text-xs text-on-surface">
+        {value}
+      </AppText>
+      <AppText variant="label" className="text-on-surface-variant">
+        {label}
+      </AppText>
+    </View>
   );
 }
 
@@ -562,10 +500,10 @@ function RotationCard({
 
 function greeting(name: string): string {
   const hour = new Date().getHours();
-  const first = name.split(' ')[0] || 'there';
-  if (hour < 12) return `Good morning, ${first}`;
-  if (hour < 17) return `Good afternoon, ${first}`;
-  return `Good evening, ${first}`;
+  const first = name.trim().split(/\s+/)[0] || '';
+  const salutation =
+    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  return first ? `${salutation}, ${first}` : salutation;
 }
 function formatLongDate(iso: string): string {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
