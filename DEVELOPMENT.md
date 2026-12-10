@@ -363,7 +363,8 @@ fan-out, and virtualised lists) is intentionally still open.
 - v12 (commit `b66de3e`) is **34.2 MB** (`34,208,122` bytes), arm64-v8a only:
   22.5 MB native libraries, 6.5 MB dex, 5.0 MB JS, 4 fonts (0.37 MB) and
   0.13 MB of PNG resources. Cold start on the Android emulator was
-  **429–737 ms** across three runs (v11 was 406–677 ms).
+  **429–737 ms** across three runs (v11 was 406–677 ms). The 10 Dec size pass
+  brought this down to **29.76 MB** in v14.
 
 ### App-size optimisation (10 Dec 2026)
 
@@ -398,7 +399,7 @@ unused, it stayed.
 
 **Release packaging**
 
-`app.config.js` now sets two `expo-build-properties` options for Android
+`app.config.js` now sets three `expo-build-properties` options for Android
 release builds:
 
 - `enableBundleCompression: true` stores the Hermes bundle deflated in the
@@ -414,8 +415,11 @@ release builds:
   dead-code prune (6,437,256 bytes before), 2,605,137 bytes gzipped.
 - `npx tsc --noEmit` clean, `npx expo lint` 0 errors (the same one React Hook
   Form warning), Jest **182 tests / 18 suites**, `npx expo-doctor` **20/20**.
-- The exact APK delta is recorded under **Latest builds** after the next
-  `preview-arm64` build; do not assume it from the export alone.
+- The v14 APK is **29,758,741 bytes (28.4 MiB)**, down from v13's
+  34,213,270 bytes — **4.45 MB (13%) smaller**. The JS asset alone dropped
+  from 5.02 MB stored to 1.98 MB deflated, native libraries from 22.54 MB to
+  21.76 MB and dex from 6.49 MB to 6.06 MB. See **Latest builds** for the
+  full entry.
 
 ### Compact UI pass + push client hardening (10 Dec 2026)
 
@@ -853,6 +857,26 @@ download link you can send to anyone on Android.
 
 ### Latest builds
 
+**v14 — size optimisation and brand refresh (10 Dec 2026)**
+
+- **APK:** https://expo.dev/artifacts/eas/N4qLn7KIUbYNZGnjPQlwWE3vUnzi0Em6E-Fgra7mcnk.apk
+- **Build page:** https://expo.dev/accounts/ankitsensei/projects/FlatMate/builds/c8bfcaeb-5973-40f6-afd1-038dc866a59a
+- versionName `1.0.0`, versionCode `14`, commit `eeea0e2`, **29.76 MB**
+  (`29,758,741` bytes), arm64-v8a only — **4.45 MB (13%) smaller than v13**
+- Breakdown vs v13: native libraries 21.76 MB (was 22.54), dex 6.06 MB
+  (was 6.49), JS asset 1.98 MB stored (was 5.02; the 5.29 MB Hermes bundle is
+  now deflated to 2.08 MB), `resources.arsc` 0.86 MB (was 0.97), fonts
+  0.37 MB and PNG 0.15 MB.
+- Includes the new brand mark, the compact UI and push client hardening, and
+  removes `expo-image-picker`, `expo-secure-store`, the unused GIF/WebP
+  decoders, template assets and dead code. It supersedes v13 for password
+  resets.
+- Launch on the Android emulator: 853 ms on the first run, then 704 ms and
+  551 ms warm. No startup errors in logcat.
+- **Push notifications still will not arrive:** built without
+  `google-services.json` and no FCM V1 credential. Complete the FCM steps
+  above and rebuild.
+
 **v13 — password reset deep links (5 Dec 2026)**
 
 - **APK:** https://expo.dev/artifacts/eas/XaCJSlyBS_sQSHlEFfCgTKM3J5YtJfS90VU5qwX9Sb0.apk
@@ -862,8 +886,9 @@ download link you can send to anyone on Android.
 - Includes the recovery deep-link parser and exchange, the auth-layout recovery
   guard, the reset screen's loading/expired states, sign-out after the password
   change, and the rotation-cache invalidation from `7585daf`.
-- **This is the build to use for password resets.** The hosted Supabase
-  Redirect URLs above are saved, so the reset email now opens the app.
+- **This build and later include the password-reset fix.** The hosted
+  Supabase Redirect URLs above are saved, so the reset email now opens the
+  app; v14 supersedes this build.
 
 **v12 — smaller APK and faster startup (5 Dec 2026)**
 
