@@ -12,8 +12,8 @@
 -- Do NOT run this file a second time. A guard statement at the top stops the
 -- second run before it can damage anything.
 --
--- This file is simply the fourteen files in supabase/migrations/ concatenated in
--- order (00001 -> 00014), exactly as they are tested locally.
+-- This file is simply the fifteen files in supabase/migrations/ concatenated in
+-- order (00001 -> 00015), exactly as they are tested locally.
 -- ============================================================================
 
 do $$
