@@ -103,8 +103,6 @@ function occurrence(
         id: 'sched-1',
         kind: 'daily_shared',
         config: { memberIds: assignees },
-        reminder_enabled: false,
-        reminder_time: '09:00',
         version: 1,
       },
     },

@@ -18,6 +18,4 @@ export const qk = {
   rotation: (taskId: string) => ['rotation', taskId] as const,
   activity: (id: string, cursor: string | null) => ['activity', id, cursor] as const,
   stats: (id: string, from: string, to: string) => ['stats', id, from, to] as const,
-  notifications: (id: string) => ['notification-prefs', id] as const,
-  pushTokens: (userId: string) => ['push-tokens', userId] as const,
 } as const;

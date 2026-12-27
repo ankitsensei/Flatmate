@@ -117,8 +117,6 @@ function task(scheduleType: 'daily_shared' | 'rotation' | 'fixed_weekly') {
       id: 'sched-1',
       kind: scheduleType,
       config: {},
-      reminder_enabled: false,
-      reminder_time: '08:00',
       version: 1,
     },
   } as unknown as TaskWithSchedule;

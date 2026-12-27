@@ -21,7 +21,12 @@ jest.mock('@/lib/supabase/client', () => ({ supabase: { rpc: jest.fn() } }));
 const mockRpc = supabase.rpc as jest.Mock;
 
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { gcTime: Infinity },
+    },
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

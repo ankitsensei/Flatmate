@@ -60,8 +60,9 @@ runs on Supabase (Supabase is PostgreSQL).
 | `00009_shared_completion_visibility.sql` | activity summaries name every participant; `household_stats` exposes `participations` |
 | `00010_performed_at.sql` | exact `performed_at` timestamp, 1-year past completions, activity payload time |
 | `00011_task_delete.sql` | permanent `delete_task`, with an audit entry that outlives the task |
-| `00012_completion_push.sql` | pg_net push to other flatmates when a task is completed, with preferences and quiet hours |
+| `00012_completion_push.sql` | pg_net completion pushes + preferences/quiet hours (superseded by `00014`) |
 | `00013_admin_task_management.sql` | admin-only task creation and deletion (trigger + RLS + `delete_task`) |
+| `00014_remove_notifications.sql` | removes completion push trigger/functions, notification tables, reminder columns and notification writes from RPCs |
 
 **Key architectural decisions (explained simply)**
 
@@ -92,7 +93,7 @@ runs on Supabase (Supabase is PostgreSQL).
 | `40_completions.sql` | assigned vs completed vs contributed, duplicates, corrections |
 | `50_stats.sql` | fair-share math, overdue detection, activity feed |
 | `60_coverage.sql` | cover / swap of one occurrence, audit trail, guard rails, RLS |
-| `70_delete_and_push.sql` | admin-only create/delete permissions, cascades, audit, push recipients, opt-outs, quiet hours, deep-link payload |
+| `70_delete.sql` | admin-only create/delete permissions, cascades, audit |
 | `90_concurrency.sh` | **simultaneous** completion requests racing in parallel |
 
 **Verified**
@@ -107,7 +108,8 @@ runs on Supabase (Supabase is PostgreSQL).
 
 - The app is connected to the hosted Supabase project
   `amxtratgdmowqzmyvktq`; apply new migrations before using new features.
-- Push notifications need a real device + Expo push credentials.
+- Notifications and reminders are not part of the app (removed in migration
+  `00014_remove_notifications.sql`).
 - Error monitoring is disabled until a provider is configured; development
   builds log through `captureException`.
 
@@ -273,7 +275,7 @@ runs on Supabase (Supabase is PostgreSQL).
   timezone round-trip tests in `scheduling.test.ts`, and
   `40_completions.sql`.
 
-**Task deletion, admin-only management + completion notifications (3–5 Dec 2026)**
+**Task deletion + admin-only management (3–5 Dec 2026)**
 
 - **Delete task** is now admin-only. Admins see a visible **Danger zone** on
   the task detail page as well as **Delete task** in the **More** sheet; both
@@ -294,31 +296,10 @@ runs on Supabase (Supabase is PostgreSQL).
 - The flat switcher and the active-household provider both de-duplicate by
   household id, so even a stale or malformed response cannot render two rows
   with the same React key (`We4` appears once).
-- **Completing a task now pushes the other flatmates.** A trigger on
-  `task_completions` builds one message per other member and posts the batch
-  to Expo's push service through `pg_net` after the transaction commits.
-  Completing, editing, or backfilling a completion therefore cannot fail just
-  because a phone is unreachable.
-- The notification says who acted and what they did, for example
-  `Ankit completed "Lunch"` (or `Ankit marked "Groceries" done for Adarsh`).
-  The body shows the exact `performed_at` time and flat name, and the data
-  payload carries `taskId` so tapping the notification opens the task.
-- Recipients respect `completion_notifications`, skip the person who pressed
-  the button, include every registered device, and honour quiet hours
-  (including windows that cross midnight) in the flat's timezone. Missing
-  preference rows default to on.
-- Push tokens are registered with the EAS `projectId` from `app.json`.
-  Remote push needs a **development/release build** and FCM credentials;
-  Expo Go on Android has not supported remote push since SDK 53.
-- **Android push also needs the Firebase client config.** A build without
-  `google-services.json` (and `expo.android.googleServicesFile` in `app.json`)
-  can install and run, but `getExpoPushTokenAsync` cannot return a token, so
-  `device_push_tokens` stays empty. See the FCM setup steps below.
-- Pinned by `70_delete_and_push.sql` (admin-only create/delete permissions,
-  cascades, audit, recipients, opt-out, quiet hours, deep-link data), the
-  delete/danger-zone and non-admin assertions in `task-detail.test.tsx`, the
-  non-admin create assertions in `tasks.test.tsx`, and `npx tsc --noEmit` /
-  `npx jest` (165 tests).
+- Pinned by `70_delete.sql` (admin-only create/delete permissions, cascades,
+  audit), the delete/danger-zone and non-admin assertions in
+  `task-detail.test.tsx`, the non-admin create assertions in
+  `tasks.test.tsx`, and `npx tsc --noEmit` / `npx jest` (165 tests).
 - Verified on the Android emulator (5 Dec 2026): the task detail page shows the
   **Danger zone** with **Delete task permanently**, and the confirmation reads
   **Delete forever**. The admin-only create/delete rules were also applied to
@@ -345,9 +326,6 @@ fan-out, and virtualised lists) is intentionally still open.
   `CompleteSheet` (Modal + NetInfo listener + offline-queue query) for every
   chore on screen; the first tap mounts it and it stays mounted for the exit
   animation.
-- **Push registration is deferred.** `registerForPush` runs through
-  `requestIdleCallback` after the first screen paints instead of competing with
-  the dashboard's queries and permission prompt.
 - **Query cache tuned.** The global stale window is 60 s with a 30 min garbage
   collection window; households, members, tasks, rotations and stats use 5 min
   because their mutations invalidate those keys explicitly. Home's loading gate
@@ -473,7 +451,7 @@ The audit trail is now a first-class stack page instead of a hidden tab.
   summaries wrap under their names, and the ghost **Load older activity**
   action closes the list.
 
-### Compact UI pass + push client hardening (10 Dec 2026)
+### Compact UI pass (10 Dec 2026)
 
 The UI was tightened rather than redesigned: same Midnight Categorical
 Dashboard tokens, less padding and fewer repeated elements.
@@ -495,33 +473,12 @@ Dashboard tokens, less padding and fewer repeated elements.
   cards use `p-3.5`, Activity rows are `px-3.5 py-2.5`, and Profile uses a
   56 px avatar with compact preference rows. `TabBar` icons are 20 px, the
   FAB is 48 px, and `EmptyState` gained a denser compact variant.
-- **Push registration is now stateful.** `registerForPush` returns
-  `{ status, token?, message? }` (`registered | denied | undetermined |
-  unsupported | error`), accepts `prompt: false` for silent refreshes,
-  creates the Android notification channel before requesting a token, and
-  deletes a rotated token before upserting the new one. FCM/Firebase errors
-  are mapped to "Push is not configured in this Android build yet" instead
-  of leaking a native message.
-- **Push is visible and current.** Profile has a **Push alerts** row with
-  **Enable / Settings / Retry** handling and an explanation for emulators.
-  Tokens refresh when the app returns to the foreground (without prompting
-  again), and sign-out deletes this device's token so a departed flatmate
-  stops receiving alerts.
-- **Firebase config is automatic.** `app.config.js` adds
-  `android.googleServicesFile` only when `google-services.json` exists in the
-  project root, and warns during an EAS build when it is missing. No manual
-  `app.json` edit is needed once the file is downloaded.
 - Verified with `npx tsc --noEmit`, `npx expo lint` (0 errors, one
   pre-existing React Hook Form warning) and `npx jest` (**182 tests / 18
-  suites**). The new `register-for-push.test.ts` covers the simulator guard,
-  silent refresh, token storage/rotation, failed-write safety, the friendly
-  missing-FCM message and sign-out cleanup. Home, Tasks, Stats and Profile
-  were visually checked in Expo Go on the Android emulator against the real
-  **We4** household (6 tasks); the Profile row correctly shows **Unavailable**
-  on an emulator because remote push requires a physical device.
-- **A new APK is required.** These changes are JavaScript plus native FCM
-  configuration, and `expo-updates` is not installed. v13 and earlier do not
-  contain them.
+  suites**). Home, Tasks, Stats and Profile were visually checked in Expo Go
+  on the Android emulator against the real **We4** household (6 tasks).
+- **A new APK is required.** These changes are JavaScript, and
+  `expo-updates` is not installed. v13 and earlier do not contain them.
 
 ### Brand mark refresh (10 Dec 2026)
 
@@ -604,6 +561,30 @@ Recovery email template to the token-hash form; the app already supports it:
   Reset password
 </a>
 ```
+
+### Notifications removed (27 Dec 2026)
+
+Push alerts, daily reminders and task-level reminders were never working in
+the Android builds (no Firebase/FCM configuration), so the feature was removed
+end to end instead of leaving dead configuration behind.
+
+- Removed `expo-notifications` and `expo-device` from the app, along with the
+  notification module, push registration, notification handlers/deep-linking,
+  the Profile notification preferences card, the task reminder controls, and
+  their tests/mocks.
+- Removed the `expo-notifications` config plugin and the Android
+  `POST_NOTIFICATIONS` permission from `app.json`, and the Firebase
+  `googleServicesFile` handling from `app.config.js`.
+- Added migration `00014_remove_notifications.sql`: drops the completion-push
+  trigger/functions, drops `notification_preferences` and
+  `device_push_tokens`, drops the `task_schedules.reminder_enabled` /
+  `reminder_time` columns, and recreates `save_task` and the household RPCs
+  without notification plumbing.
+- Regenerated `supabase/SETUP_ALL.sql` through `00014` (final schema has **14**
+  tables); trimmed the SQL suite to `70_delete.sql` for the admin/delete
+  behaviour.
+- Verified with `npm run typecheck`, `npm run lint`, `npm test` and
+  `./scripts/db-local.sh all`.
 
 ---
 
@@ -710,14 +691,14 @@ signature of *valid credentials, empty database*. Your `.env` is fine.
    (`amxtratgdmowqzmyvktq`).
 2. In the left sidebar click **SQL Editor**.
 3. Open **`supabase/SETUP_ALL.sql`** in this repo, select *all* of it
-   (~3100 lines), paste it into the editor, and click **Run**. Wait for
+   (~3800 lines), paste it into the editor, and click **Run**. Wait for
    *"Success. No rows returned"*.
-4. You must then see a result row: **`tables_created | 16`**. Retry
+4. You must then see a result row: **`tables_created | 14`**. Retry
    "Create flat" — it should work now.
 
 Notes:
 
-- This file is `00001 → 00013` concatenated in order, byte-for-byte, plus a
+- This file is `00001 → 00014` concatenated in order, byte-for-byte, plus a
   guard that **stops a second run** before it can damage anything. So it is
   safe to paste once and re-paste only if the first run failed midway.
 - Verified locally: applied to a fresh empty database, the full SQL suite
@@ -743,8 +724,9 @@ Notes:
    | 9 | `00009_shared_completion_visibility.sql` | activity summaries + `participations` in `household_stats` |
    | 10 | `00010_performed_at.sql` | exact performed-at time + 1-year backfill |
    | 11 | `00011_task_delete.sql` | permanent `delete_task` + audit entry |
-   | 12 | `00012_completion_push.sql` | pg_net completion pushes + preferences/quiet hours |
+   | 12 | `00012_completion_push.sql` | completion push trigger + preferences (later removed by `00014`) |
    | 13 | `00013_admin_task_management.sql` | admin-only task creation and deletion |
+   | 14 | `00014_remove_notifications.sql` | removes notification tables/columns/functions and reminder plumbing |
 
 3. **Order matters** and each file runs **exactly once** (`create type` is not
    repeatable). If a run prints an error, stop and copy the exact text.
@@ -755,7 +737,7 @@ Notes:
    where table_schema = 'public' and table_type = 'BASE TABLE';
    ```
 
-   Expect **16**, then retry "Create flat".
+   Expect **14**, then retry "Create flat".
 
 ### If sign-up says "Something went wrong"
 
@@ -863,31 +845,26 @@ dropped and recreated). This is required before the app's
 **Mark done → When was it done?** picker can save a completion on the hosted
 project.
 
-### If Delete task is missing or completing a task does not notify anyone
+### If Delete task is missing
 
-Three migrations add these features:
+Two migrations add these features:
 
 - **`00011_task_delete.sql`** — permanent `delete_task` with an audit entry.
-- **`00012_completion_push.sql`** — the completion trigger, recipient query,
-  and `pg_net` delivery.
 - **`00013_admin_task_management.sql`** — restricts task creation and deletion
   to household admins.
 
-Paste all three into the SQL Editor and run them. `00012` enables `pg_net` when
-the extension is available (it is on Supabase). They are safe to re-run
-(`create or replace`, `drop trigger if exists`, `drop policy if exists`, and
-`create extension if not exists`).
+Paste both into the SQL Editor and run them. They are safe to re-run
+(`create or replace`, `drop trigger if exists`, `drop policy if exists`).
 
-Notifications only reach members who have a registered device token. Tokens
-are created by opening the app on a **development/release build** and allowing
-notifications; Expo Go on Android cannot receive remote push since SDK 53.
-Also confirm the member has **Completion alerts** enabled on Profile and is
-not inside their quiet hours.
+If the project was set up before 27 Dec 2026, also run
+**`00014_remove_notifications.sql`** to remove the old notification tables,
+completion-push trigger/functions and task reminder columns, and to recreate
+the task/household RPCs without notification plumbing. It is safe to re-run.
 
 ### Option B — hand me the database password
 
 Tell me the password (Settings → Database in the dashboard) and I will apply
-all thirteen files from this machine with `psql` and re-verify every table for
+all fourteen files from this machine with `psql` and re-verify every table for
 you. Rotate the password afterwards if you prefer.
 
 ### Option C — Supabase CLI
@@ -924,8 +901,6 @@ download link you can send to anyone on Android.
 - Verified on the Android emulator: both entry points open the page with a
   working back button, and a real completion rendered the performer, checker
   and time. Launch took **468 ms** after install.
-- Push notifications are unchanged from v14: still built without
-  `google-services.json` and without an FCM V1 credential.
 - Supersedes v14; includes the new brand, compact UI, size work and password
   reset fix.
 
@@ -939,15 +914,12 @@ download link you can send to anyone on Android.
   (was 6.49), JS asset 1.98 MB stored (was 5.02; the 5.29 MB Hermes bundle is
   now deflated to 2.08 MB), `resources.arsc` 0.86 MB (was 0.97), fonts
   0.37 MB and PNG 0.15 MB.
-- Includes the new brand mark, the compact UI and push client hardening, and
+- Includes the new brand mark, the compact UI and size reductions, and
   removes `expo-image-picker`, `expo-secure-store`, the unused GIF/WebP
   decoders, template assets and dead code. It supersedes v13 for password
   resets; v16 supersedes this build.
 - Launch on the Android emulator: 853 ms on the first run, then 704 ms and
   551 ms warm. No startup errors in logcat.
-- **Push notifications still will not arrive:** built without
-  `google-services.json` and no FCM V1 credential. Complete the FCM steps
-  above and rebuild.
 
 **v13 — password reset deep links (5 Dec 2026)**
 
@@ -980,9 +952,6 @@ download link you can send to anyone on Android.
 - Universal APK (`preview` profile): arm64-v8a + armeabi-v7a + x86 + x86_64
 - Includes the admin-only create/delete trigger and policies, the task-detail
   **Danger zone**, and the household de-duplication fix.
-- **Push notifications still will not arrive from this APK:** it has no
-  Firebase client config (`google-services.json`) or FCM credential. The
-  database side is live; finish the FCM steps above and rebuild.
 
 **v10 — multi-flat, past completions, deletion (3 Dec 2026)**
 
@@ -991,8 +960,8 @@ download link you can send to anyone on Android.
 - versionName `1.0.0`, versionCode `10`, commit `73e6cbb`, 104 MB
 - `com.flatmate.app`, minSdk 24 (Android 7.0+), targetSdk 36, signed
   release build, arm64-v8a + armeabi-v7a + x86 + x86_64
-- Includes multi-flat switching, the exact past-completion picker,
-  admin/creator task deletion, and the completion-push database hook.
+- Includes multi-flat switching, the exact past-completion picker and
+  admin/creator task deletion.
 - Previous build (v9): https://expo.dev/artifacts/eas/3L9nZRAsPE6aZCBpLRL6Mtl-1Kp7KTQTsjd938MgzZE.apk
 
 
@@ -1063,8 +1032,6 @@ to remove.
 
 - **Android only** with this APK. iPhone users need TestFlight or the App
   Store (requires an Apple Developer account).
-- **Remote push notifications** need FCM credentials (a Firebase project) in
-  EAS; local daily reminders work without it.
 - Every new build increments the version automatically
   (`appVersionSource: "remote"` + `autoIncrement` on `production`).
 
@@ -1083,7 +1050,7 @@ to remove.
    Afterwards retest: **Create invite code**, **Stats → last 30 days**, and
    **task detail → More → Reassign an occurrence**.
 2. **[x] Done** — `supabase/SETUP_ALL.sql` applied to the cloud project;
-   all 16 tables and every RPC verified reachable (2026-01-11).
+   all tables and every RPC verified reachable (2026-01-11).
 3. **[x] Done** — *Confirm email* turned **off** (2 Dec 2026). Sign-up now
    returns a session immediately and never touches the built-in mailer's
    hourly limit; the 429 is also mapped to a readable message in the app.
@@ -1095,9 +1062,8 @@ to remove.
    hosted project (3 Dec 2026). `performed_at` is `NOT NULL`, the 8-argument
    `complete_task` is live, and the picker saved a past completion end to end.
 6. **[x] Done** — `00011_task_delete.sql` and `00012_completion_push.sql`
-   applied to the hosted project (3 Dec 2026). `delete_task`, the push trigger,
-   and the `pg_net` extension are live. The database currently has **0 push
-   tokens**, because Expo Go on Android cannot register for remote push.
+   applied to the hosted project (3 Dec 2026). `delete_task` is live; the
+   notification pieces from `00012` are removed by `00014` below.
 7. **[x] Done** — `00013_admin_task_management.sql` applied to the hosted
    project (5 Dec 2026). Task creation and deletion are now admin-only in both
    the database and the app; the detail page shows a visible **Danger zone**
@@ -1107,24 +1073,11 @@ to remove.
    `http://localhost:3000/**`; the Site URL stays at `http://localhost:3000`
    for web development. The real reset email was then opened on v13 and
    completed end to end.
-9. **Android push setup is not finished yet.** The database side is live, but
-   the app has no Firebase client config, so no device can obtain a push
-   token. To enable it:
-   1. Create a Firebase project and add an Android app with package
-      `com.flatmate.app`.
-   2. Download `google-services.json` into the project root. `app.config.js`
-      detects it automatically and adds `expo.android.googleServicesFile`, so
-      no `app.json` edit is required (the file is safe to commit).
-   3. In Firebase → Settings → Service accounts, generate a private key and
-      upload it with `npx eas-cli@latest credentials` → Android → Google
-      Service Account → FCM V1.
-   4. Rebuild `preview-arm64` or `development`, install on at least two
-      physical Android devices, allow notifications, and confirm rows appear
-      in `device_push_tokens`.
-   5. Complete a task on one device and confirm the other receives
-      `"<Name> completed \"<Task>\""` and tapping it opens that task.
-   Expo Go cannot receive remote push on Android since SDK 53; local daily
-   reminders still work there. **APKs v10–v13 were built before this
-   setup** and also predate the compact UI and push-client changes, so their
-   notifications will not arrive; a later build is required.
+9. **Apply `00014_remove_notifications.sql` to the hosted project** (pending
+   until the database is next updated). Paste it into the SQL Editor to drop
+   the notification tables, completion-push trigger/functions and reminder
+   columns, and to restore the task/household RPCs without notification
+   plumbing. Verify the existing schema now has 14 tables. No Firebase/FCM
+   configuration is needed — notifications are intentionally not part of the
+   app.
 10. EAS build/submission credentials when you ship (steps will be provided).

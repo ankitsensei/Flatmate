@@ -7,13 +7,13 @@
 --
 -- After running you must see this result row:
 --
---     tables_created | 16
+--     tables_created | 14
 --
 -- Do NOT run this file a second time. A guard statement at the top stops the
 -- second run before it can damage anything.
 --
--- This file is simply the thirteen files in supabase/migrations/ concatenated in
--- order (00001 -> 00013), exactly as they are tested locally.
+-- This file is simply the fourteen files in supabase/migrations/ concatenated in
+-- order (00001 -> 00014), exactly as they are tested locally.
 -- ============================================================================
 
 do $$
@@ -24,14 +24,14 @@ begin
   ) then
     raise exception using
       message = 'FlatMate setup was already applied - do not run SETUP_ALL.sql a second time.',
-      hint = 'Verify instead: select count(*) from information_schema.tables where table_schema = public (expect 16).';
+      hint = 'Verify instead: select count(*) from information_schema.tables where table_schema = public (expect 14).';
   end if;
 end $$;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00001_schema.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00001_schema.sql
@@ -421,9 +421,10 @@ create trigger t_schedule_version
   before update on public.task_schedules
   for each row execute function public.bump_schedule_version();
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00002_security_helpers.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00002_security_helpers.sql
@@ -500,9 +501,10 @@ grant execute on function public.is_household_admin(uuid) to authenticated, anon
 grant execute on function public.shares_household_with(uuid) to authenticated, anon;
 grant execute on function public.is_member_of(uuid, uuid) to authenticated, anon;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00003_household_functions.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00003_household_functions.sql
@@ -824,9 +826,10 @@ grant execute on function public.revoke_invitation(uuid) to authenticated;
 grant execute on function public.update_household(uuid, text, text) to authenticated;
 grant execute on function public.gen_invite_code(int) to authenticated;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00004_task_functions.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00004_task_functions.sql
@@ -1311,9 +1314,10 @@ grant execute on function public.save_task(uuid, uuid, text, text, public.task_c
 grant execute on function public.set_task_state(uuid, boolean) to authenticated;
 grant execute on function public.materialize_assignments(uuid, date, date) to authenticated;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00005_completion_rotation.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00005_completion_rotation.sql
@@ -1816,7 +1820,6 @@ begin
       select m.user_id,
              coalesce(nullif(p.full_name, ''), 'Member') as name,
              coalesce(led.n, 0)                            as led,
-             coalesce(fair.participations, 0)              as participations,
              round(coalesce(fair.pts, 0), 2)               as fair_share,
              case when fair_total.total > 0
                   then round((100 * coalesce(fair.pts, 0) / fair_total.total)::numeric, 1)
@@ -1904,9 +1907,10 @@ grant execute on function public.undo_completion(uuid, text) to authenticated;
 grant execute on function public.manage_rotation(uuid, public.rotation_action, uuid, text) to authenticated;
 grant execute on function public.household_stats(uuid, date, date) to authenticated;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00006_activity.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00006_activity.sql
@@ -1962,98 +1966,14 @@ create trigger t_activity_completion
   after insert on public.task_completions
   for each row execute function public.on_completion_inserted();
 
--- ── activity: name every participant, not just the performer ───────────────
--- `on_completion_inserted` runs when the completion row is inserted, before
--- complete_task() has added the contributors. This trigger runs after each
--- contributor row and rewrites the same activity entry with the full group:
---   "Adarsh completed "Breakfast""  →  "Adarsh & Anmol completed "Breakfast""
-create or replace function public.on_completion_contributor_inserted()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_summary text;
-  v_title text;
-begin
-  select t.title into v_title
-  from public.task_completions c
-  join public.tasks t on t.id = c.task_id
-  where c.id = new.completion_id;
-
-  select string_agg(
-           coalesce(nullif(p.full_name, ''), 'Someone'),
-           ' & ' order by d.ord, d.at
-         )
-  into v_summary
-  from (
-    select c.performed_by as user_id, 0 as ord, null::timestamptz as at
-    from public.task_completions c
-    where c.id = new.completion_id
-    union all
-    select tc.user_id, 1, tc.created_at
-    from public.task_completion_contributors tc
-    where tc.completion_id = new.completion_id
-  ) d
-  join public.profiles p on p.id = d.user_id;
-
-  if v_summary is null then
-    return new;
-  end if;
-
-  update public.activity_logs
-  set summary = v_summary || ' completed "' || coalesce(v_title, 'a task') || '"'
-  where action = 'task_completed'
-    and payload ->> 'completion_id' = new.completion_id::text;
-
-  return new;
-end;
-$$;
-
-drop trigger if exists t_activity_completion_contributor
-  on public.task_completion_contributors;
-create trigger t_activity_completion_contributor
-  after insert on public.task_completion_contributors
-  for each row execute function public.on_completion_contributor_inserted();
-
--- ── backfill activity entries recorded before this migration ────────────────
--- The trigger only fixes new completions. Anything recorded earlier still
--- names the performer alone, so rewrite those summaries once. Idempotent:
--- rows already showing the full group are left untouched.
-update public.activity_logs a
-set summary = x.summary
-from (
-  select c.id as completion_id,
-         string_agg(
-           coalesce(nullif(p.full_name, ''), 'Someone'),
-           ' & ' order by d.ord, d.at
-         ) || ' completed "' || coalesce(t.title, 'a task') || '"' as summary
-  from public.task_completions c
-  join public.tasks t on t.id = c.task_id
-  join (
-    select c2.id as completion_id, c2.performed_by as user_id,
-           0 as ord, null::timestamptz as at
-    from public.task_completions c2
-    union all
-    select tc.completion_id, tc.user_id, 1, tc.created_at
-    from public.task_completion_contributors tc
-  ) d on d.completion_id = c.id
-  join public.profiles p on p.id = d.user_id
-  group by c.id, t.title
-) x
-where a.action = 'task_completed'
-  and a.payload ->> 'completion_id' = x.completion_id::text
-  and a.summary is distinct from x.summary;
-
-
 -- Membership changes are logged by the SECURITY DEFINER functions that perform
 -- them (create_household / join_household / remove_member), so the activity
 -- feed can never record a join twice.
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00007_rls.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00007_rls.sql
@@ -2231,7 +2151,26 @@ from authenticated, anon;
 
 revoke execute on function public.gen_invite_code(int) from authenticated, anon;
 
--- ── cover / swap: who does a single occurrence, with an audit trail ─────────
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- 00008_cover_and_swap.sql
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- ============================================================================
+-- FlatMate — 00008_cover_and_swap.sql
+-- Responsibility changes on a single dated occurrence:
+--   * cover: "Adarsh is out today — Ankit does breakfast in his place."
+--   * swap:  "Ankit takes Adarsh's breakfast and Adarsh takes Ankit's dinner."
+--
+-- Multi-person tasks already exist (task_assignment_assignees holds N people
+-- per occurrence); this adds the ability to change WHO is responsible for one
+-- occurrence, with an append-only audit trail, without touching completions.
+--
+-- Run with:  supabase db push   (or see DEVELOPMENT.md — existing projects can
+--            run supabase/REPAIR_coverage.sql, which is the same content and
+--            safe to re-run)
+-- ============================================================================
+
 -- ── assignment_covers: append-only audit of every responsibility change ─────
 create table if not exists public.assignment_covers (
   id              uuid primary key default gen_random_uuid(),
@@ -2494,9 +2433,265 @@ grant execute on function public.swap_assignment_members(uuid, uuid, uuid, uuid)
 revoke execute on function public.cover_assignment(uuid, uuid, uuid) from public, anon;
 revoke execute on function public.swap_assignment_members(uuid, uuid, uuid, uuid) from public, anon;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- 00009_shared_completion_visibility.sql
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- ============================================================================
+-- FlatMate — 00009_shared_completion_visibility.sql
+--
+-- A shared completion stores one performer plus contributors. Two read
+-- surfaces used to ignore the contributors:
+--   * the activity feed said "Adarsh completed Breakfast";
+--   * household_stats counted only "led" completions, so Anmol showed 0.
+--
+-- This migration fixes both without changing how a completion is written.
+-- Safe to re-run.
+-- ============================================================================
+
+-- ── activity: name every participant, not just the performer ───────────────
+-- `on_completion_inserted` runs when the completion row is inserted, before
+-- complete_task() has added the contributors. This trigger runs after each
+-- contributor row and rewrites the same activity entry with the full group:
+--   "Adarsh completed "Breakfast""  →  "Adarsh & Anmol completed "Breakfast""
+create or replace function public.on_completion_contributor_inserted()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_summary text;
+  v_title text;
+begin
+  select t.title into v_title
+  from public.task_completions c
+  join public.tasks t on t.id = c.task_id
+  where c.id = new.completion_id;
+
+  select string_agg(
+           coalesce(nullif(p.full_name, ''), 'Someone'),
+           ' & ' order by d.ord, d.at
+         )
+  into v_summary
+  from (
+    select c.performed_by as user_id, 0 as ord, null::timestamptz as at
+    from public.task_completions c
+    where c.id = new.completion_id
+    union all
+    select tc.user_id, 1, tc.created_at
+    from public.task_completion_contributors tc
+    where tc.completion_id = new.completion_id
+  ) d
+  join public.profiles p on p.id = d.user_id;
+
+  if v_summary is null then
+    return new;
+  end if;
+
+  update public.activity_logs
+  set summary = v_summary || ' completed "' || coalesce(v_title, 'a task') || '"'
+  where action = 'task_completed'
+    and payload ->> 'completion_id' = new.completion_id::text;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists t_activity_completion_contributor
+  on public.task_completion_contributors;
+create trigger t_activity_completion_contributor
+  after insert on public.task_completion_contributors
+  for each row execute function public.on_completion_contributor_inserted();
+
+-- ── backfill activity entries recorded before this migration ────────────────
+-- The trigger only fixes new completions. Anything recorded earlier still
+-- names the performer alone, so rewrite those summaries once. Idempotent:
+-- rows already showing the full group are left untouched.
+update public.activity_logs a
+set summary = x.summary
+from (
+  select c.id as completion_id,
+         string_agg(
+           coalesce(nullif(p.full_name, ''), 'Someone'),
+           ' & ' order by d.ord, d.at
+         ) || ' completed "' || coalesce(t.title, 'a task') || '"' as summary
+  from public.task_completions c
+  join public.tasks t on t.id = c.task_id
+  join (
+    select c2.id as completion_id, c2.performed_by as user_id,
+           0 as ord, null::timestamptz as at
+    from public.task_completions c2
+    union all
+    select tc.completion_id, tc.user_id, 1, tc.created_at
+    from public.task_completion_contributors tc
+  ) d on d.completion_id = c.id
+  join public.profiles p on p.id = d.user_id
+  group by c.id, t.title
+) x
+where a.action = 'task_completed'
+  and a.payload ->> 'completion_id' = x.completion_id::text
+  and a.summary is distinct from x.summary;
+
+-- ── household_stats: expose participations ─────────────────────────────────
+-- `led` keeps its meaning (completions the member was performed_by for).
+-- `participations` counts every completion the member took part in, performer
+-- or contributor, so the leaderboard can show both Adarsh and Anmol as
+-- having done a shared chore. Fair shares are unchanged.
+create or replace function public.household_stats(
+  p_household_id uuid,
+  p_from date default null,
+  p_to date default null
+)
+returns jsonb
+language plpgsql
+security definer
+stable
+set search_path = public, pg_temp
+as $$
+declare
+  v_tz text;
+  v_today date;
+  v_from date;
+  v_to date;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if not public.is_household_member(p_household_id) then raise exception 'not_authorized'; end if;
+
+  select timezone into v_tz from public.households where id = p_household_id;
+  v_today := (now() at time zone v_tz)::date;
+  v_from := coalesce(p_from, v_today - 29);
+  v_to   := coalesce(p_to, v_today);
+  if v_to < v_from then
+    v_from := v_to - 1;
+  end if;
+
+  return (
+    with base as (
+      select c.id,
+             c.performed_by,
+             1.0 / (1 + coalesce(ct.n, 0)) as points
+      from public.task_completions c
+      left join (
+        select completion_id, count(*)::int as n
+        from public.task_completion_contributors
+        group by 1
+      ) ct on ct.completion_id = c.id
+      where c.household_id = p_household_id
+        and c.status = 'completed'
+        and c.completion_date between v_from and v_to
+    ),
+    people as (
+      select b.performed_by as user_id, b.points from base b
+      union all
+      select tc.user_id, b.points
+      from base b
+      join public.task_completion_contributors tc on tc.completion_id = b.id
+    ),
+    led as (
+      select performed_by as user_id, count(*)::int as n from base group by 1
+    ),
+    fair as (
+      select user_id, sum(points)::numeric as pts, count(*)::int as participations
+      from people group by user_id
+    ),
+    fair_total as (
+      select coalesce(sum(pts), 0)::numeric as total from fair
+    ),
+    by_member as (
+      select m.user_id,
+             coalesce(nullif(p.full_name, ''), 'Member') as name,
+             coalesce(led.n, 0)                            as led,
+             coalesce(fair.participations, 0)              as participations,
+             round(coalesce(fair.pts, 0), 2)               as fair_share,
+             case when fair_total.total > 0
+                  then round((100 * coalesce(fair.pts, 0) / fair_total.total)::numeric, 1)
+                  else 0 end                               as share_pct
+      from public.household_members m
+      join public.profiles p on p.id = m.user_id
+      left join led  on led.user_id = m.user_id
+      left join fair on fair.user_id = m.user_id
+      cross join fair_total
+      where m.household_id = p_household_id
+      order by fair_share desc, name asc
+    ),
+    by_task as (
+      select t.id as task_id,
+             t.title,
+             t.category,
+             t.schedule_type,
+             count(*)::int as completions,
+             max(c.completion_date) as last_date,
+             (
+               select coalesce(pr.full_name, 'Member')
+               from public.task_completions c2
+               left join public.profiles pr on pr.id = c2.performed_by
+               where c2.task_id = t.id and c2.status = 'completed'
+               order by c2.completion_date desc, c2.created_at desc
+               limit 1
+             ) as last_by
+      from public.task_completions c
+      join public.tasks t on t.id = c.task_id
+      where c.household_id = p_household_id
+        and c.status = 'completed'
+        and c.completion_date between v_from and v_to
+      group by t.id, t.title, t.category, t.schedule_type
+      order by count(*) desc, t.title asc
+    ),
+    trend as (
+      select g.d::date as day,
+             coalesce(x.cnt, 0)::int as completions
+      from generate_series(v_from, v_to, '1 day') as g(d)
+      left join (
+        select completion_date, count(*)::int as cnt
+        from public.task_completions
+        where household_id = p_household_id
+          and status = 'completed'
+          and completion_date between v_from and v_to
+        group by 1
+      ) x on x.completion_date = g.d::date
+      order by 1
+    ),
+    counts as (
+      select
+        (select count(*) from public.task_completions
+          where household_id = p_household_id and status = 'completed'
+            and completion_date between v_from and v_to)::int as completions,
+        (select count(*) from public.task_completions
+          where household_id = p_household_id and status = 'completed'
+            and completion_date between v_today - 6 and v_today)::int as this_week,
+        (select count(*) from public.task_completions
+          where household_id = p_household_id and status = 'completed'
+            and completion_date between v_today - 29 and v_today)::int as this_month,
+        (select count(*) from public.task_completions
+          where household_id = p_household_id and status = 'completed'
+            and completion_date = v_today)::int as today,
+        (select count(*) from public.task_assignments
+          where household_id = p_household_id and status = 'pending'
+            and assigned_date < v_today)::int as overdue,
+        (select count(*) from public.task_assignments
+          where household_id = p_household_id and status = 'pending'
+            and assigned_date = v_today)::int as due_today
+    )
+    select jsonb_build_object(
+      'range', jsonb_build_object('from', v_from, 'to', v_to, 'today', v_today),
+      'totals', to_jsonb(counts),
+      'by_member', coalesce((select jsonb_agg(to_jsonb(bm)) from by_member bm), '[]'::jsonb),
+      'by_task',   coalesce((select jsonb_agg(to_jsonb(bt)) from by_task bt), '[]'::jsonb),
+      'trend',     coalesce((select jsonb_agg(to_jsonb(tr)) from trend tr), '[]'::jsonb)
+    )
+    from counts
+  );
+end;
+$$;
+
+grant execute on function public.household_stats(uuid, date, date) to authenticated;
+
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00010_performed_at.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00010_performed_at.sql
@@ -2853,9 +3048,9 @@ end;
 $$;
 
 
--- ============================================================================
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00011_task_delete.sql
--- ============================================================================
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00011_task_delete.sql
@@ -2913,9 +3108,9 @@ revoke all on function public.delete_task(uuid) from public;
 grant execute on function public.delete_task(uuid) to authenticated;
 
 
--- ============================================================================
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00012_completion_push.sql
--- ============================================================================
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00012_completion_push.sql
@@ -3134,9 +3329,10 @@ revoke all on function public.dispatch_completion_push(uuid) from public;
 revoke all on function public.on_completion_push() from public;
 grant execute on function public.dispatch_completion_push(uuid) to service_role;
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 -- 00013_admin_task_management.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 -- ============================================================================
 -- FlatMate — 00013_admin_task_management.sql
@@ -3230,8 +3426,342 @@ $$;
 revoke all on function public.delete_task(uuid) from public;
 grant execute on function public.delete_task(uuid) to authenticated;
 
+
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- 00014_remove_notifications.sql
+-- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 -- ============================================================================
--- Verification — you must get one row back: "tables_created | 16"
+-- FlatMate — 00014_remove_notifications.sql
+-- Remove push notifications, daily reminders and notification preferences.
+--
+-- Notification support was never configured for the Android build (no
+-- Firebase/FCM credentials), so the app and database no longer carry the
+-- unused plumbing:
+--
+--   * completion-push trigger + pg_net dispatcher;
+--   * device_push_tokens and notification_preferences tables (and policies);
+--   * reminder_enabled / reminder_time columns on task_schedules;
+--   * reminder parameters on save_task;
+--   * writes to notification_preferences from the household RPCs.
+--
+-- Historical migrations stay untouched; this reverses their notification
+-- pieces for existing databases and fresh setups alike.
+-- ============================================================================
+
+-- ── completion push trigger + dispatcher ────────────────────────────────────
+drop trigger if exists t_push_completion on public.task_completions;
+drop function if exists public.dispatch_completion_push(uuid);
+drop function if exists public.completion_push_recipients(uuid, timestamptz);
+drop function if exists public.on_completion_push();
+
+-- ── household RPCs without notification_preferences ─────────────────────────
+create or replace function public.create_household(
+  p_name text,
+  p_timezone text default 'Asia/Kolkata'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_household public.households;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if char_length(trim(coalesce(p_name, ''))) < 1 or char_length(trim(p_name)) > 60 then
+    raise exception 'invalid_household_name';
+  end if;
+
+  insert into public.households (name, timezone, created_by)
+  values (trim(p_name), coalesce(nullif(p_timezone, ''), 'Asia/Kolkata'), v_uid)
+  returning * into v_household;
+
+  insert into public.activity_logs (household_id, actor_id, action, entity_type, entity_id, summary, payload)
+  values (
+    v_household.id, v_uid, 'household_created', 'household', v_household.id,
+    'created the household "' || v_household.name || '"',
+    jsonb_build_object('name', v_household.name)
+  );
+
+  return jsonb_build_object(
+    'id', v_household.id,
+    'name', v_household.name,
+    'timezone', v_household.timezone
+  );
+end;
+$$;
+
+create or replace function public.join_household(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_invite public.household_invitations;
+  v_member public.household_members;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  select * into v_invite
+  from public.household_invitations
+  where code = upper(trim(coalesce(p_code, '')))
+  for update;
+
+  if not found then
+    raise exception 'invitation_not_found';
+  end if;
+  if v_invite.revoked_at is not null then
+    raise exception 'invitation_revoked';
+  end if;
+  if v_invite.expires_at <= now() then
+    raise exception 'invitation_expired';
+  end if;
+  if v_invite.uses >= v_invite.max_uses then
+    raise exception 'invitation_exhausted';
+  end if;
+
+  insert into public.household_members (household_id, user_id, role)
+  values (v_invite.household_id, v_uid, v_invite.role)
+  on conflict (household_id, user_id) do nothing;
+
+  update public.household_invitations
+  set uses = uses + 1
+  where id = v_invite.id;
+
+  select * into v_member
+  from public.household_members
+  where household_id = v_invite.household_id and user_id = v_uid;
+
+  insert into public.activity_logs (household_id, actor_id, action, entity_type, entity_id, summary)
+  values (v_invite.household_id, v_uid, 'member_joined', 'member', v_uid, 'joined the household');
+
+  return jsonb_build_object(
+    'household_id', v_invite.household_id,
+    'role', v_member.role,
+    'already_member', false
+  );
+end;
+$$;
+
+create or replace function public.remove_member(p_household_id uuid, p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role public.household_role;
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+
+  if p_user_id = v_uid then
+    -- Leaving is always allowed (unless you are the last admin).
+    if not public.is_household_member(p_household_id) then raise exception 'not_authorized'; end if;
+  elsif not public.is_household_admin(p_household_id) then
+    raise exception 'not_authorized';
+  end if;
+
+  select role into v_role from public.household_members
+  where household_id = p_household_id and user_id = p_user_id;
+
+  if v_role is null then
+    raise exception 'member_not_found';
+  end if;
+
+  delete from public.household_members
+  where household_id = p_household_id and user_id = p_user_id;
+
+  insert into public.activity_logs (household_id, actor_id, action, entity_type, entity_id, summary)
+  values (p_household_id, v_uid, case when p_user_id = v_uid then 'member_left' else 'member_removed' end,
+          'member', p_user_id,
+          case when p_user_id = v_uid then 'left the household' else 'removed a member' end);
+end;
+$$;
+
+grant execute on function public.create_household(text, text) to authenticated;
+grant execute on function public.join_household(text) to authenticated;
+grant execute on function public.remove_member(uuid, uuid) to authenticated;
+
+-- ── notification tables ─────────────────────────────────────────────────────
+-- Their policies, indexes and the t_notif_prefs_updated_at trigger drop with
+-- the tables.
+drop table if exists public.device_push_tokens;
+drop table if exists public.notification_preferences;
+
+-- ── task reminders ──────────────────────────────────────────────────────────
+alter table public.task_schedules
+  drop column if exists reminder_enabled,
+  drop column if exists reminder_time;
+
+-- Removing parameters changes the signature, so the 13-argument overload must
+-- be dropped explicitly instead of recreated.
+drop function if exists public.save_task(
+  uuid, uuid, text, text, public.task_category, text, text,
+  public.schedule_type, date, date, jsonb, boolean, time
+);
+
+create or replace function public.save_task(
+  p_task_id uuid default null,
+  p_household_id uuid default null,
+  p_title text default null,
+  p_description text default null,
+  p_category public.task_category default 'other',
+  p_icon text default 'clipboard-list',
+  p_color text default '#10b981',
+  p_schedule_type public.schedule_type default 'on_demand',
+  p_start_date date default null,
+  p_end_date date default null,
+  p_config jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_task public.tasks;
+  v_household_id uuid := p_household_id;
+  v_member_ids uuid[] := '{}';
+  v_schedule_id uuid;
+  v_tz text;
+  v_today date;
+  v_action text := 'task_created';
+  v_summary text;
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+  if char_length(trim(coalesce(p_title, ''))) < 1 or char_length(trim(p_title)) > 80 then
+    raise exception 'invalid_title';
+  end if;
+  if p_start_date is not null and p_end_date is not null and p_end_date < p_start_date then
+    raise exception 'invalid_date_range';
+  end if;
+
+  if p_task_id is not null then
+    select * into v_task from public.tasks where id = p_task_id;
+    if not found then raise exception 'task_not_found'; end if;
+    v_household_id := v_task.household_id;
+    v_action := 'task_updated';
+  end if;
+
+  if v_household_id is null then raise exception 'household_required'; end if;
+  if not public.is_household_member(v_household_id) then raise exception 'not_authorized'; end if;
+
+  select timezone into v_tz from public.households where id = v_household_id;
+  v_today := (now() at time zone v_tz)::date;
+
+  -- Resolve + validate the responsible members.
+  select coalesce(array_agg(x.v::uuid order by x.ord), '{}')
+  into v_member_ids
+  from jsonb_array_elements_text(coalesce(p_config -> 'memberIds', '[]'::jsonb))
+       with ordinality as x(v, ord);
+
+  if p_schedule_type in ('rotation', 'daily_shared') and cardinality(v_member_ids) = 0 then
+    raise exception 'members_required';
+  end if;
+  if p_schedule_type = 'rotation' and cardinality(v_member_ids) < 2 then
+    raise exception 'rotation_needs_two_members';
+  end if;
+  if cardinality(v_member_ids) > 0 and exists (
+    select 1 from unnest(v_member_ids) m(uuid)
+    where not public.is_member_of(m.uuid, v_household_id)
+  ) then
+    raise exception 'member_not_in_household';
+  end if;
+
+  -- Validate explicit weekday assignees too.
+  if p_config -> 'weekdayAssignees' is not null and jsonb_typeof(p_config -> 'weekdayAssignees') = 'object' then
+    if exists (
+      select 1
+      from jsonb_each_text(p_config -> 'weekdayAssignees') as kv(k, v)
+      where kv.v ~ '^[0-9a-fA-F-]{36}$'
+        and not public.is_member_of(kv.v::uuid, v_household_id)
+    ) then
+      raise exception 'member_not_in_household';
+    end if;
+  end if;
+
+  if p_task_id is null then
+    insert into public.tasks
+      (household_id, title, description, category, icon, color, schedule_type, start_date, end_date, created_by)
+    values
+      (v_household_id, trim(p_title), nullif(trim(coalesce(p_description, '')), ''),
+       p_category, p_icon, p_color, p_schedule_type,
+       coalesce(p_start_date, v_today), p_end_date, v_uid)
+    returning * into v_task;
+  else
+    update public.tasks
+    set title = trim(p_title),
+        description = nullif(trim(coalesce(p_description, '')), ''),
+        category = p_category,
+        icon = p_icon,
+        color = p_color,
+        schedule_type = p_schedule_type,
+        start_date = coalesce(p_start_date, start_date),
+        end_date = p_end_date
+    where id = v_task.id
+    returning * into v_task;
+  end if;
+
+  insert into public.task_schedules (task_id, household_id, kind, config, materialized_through)
+  values (v_task.id, v_household_id, p_schedule_type, coalesce(p_config, '{}'::jsonb), v_today)
+  on conflict (task_id) do update set
+    kind = excluded.kind,
+    config = excluded.config,
+    materialized_through = excluded.materialized_through
+  returning id into v_schedule_id;
+
+  -- Rotation bookkeeping (the roster may change over time; keep the turn).
+  if p_schedule_type = 'rotation' then
+    insert into public.rotation_states (task_id, household_id, member_ids, current_index, current_member_id)
+    values (v_task.id, v_household_id, v_member_ids, 0, v_member_ids[1])
+    on conflict (task_id) do update set
+      member_ids = excluded.member_ids,
+      current_index = case
+        when rotation_states.current_member_id = any (excluded.member_ids)
+          then coalesce(array_position(excluded.member_ids, rotation_states.current_member_id), 1) - 1
+        else 0
+      end,
+      current_member_id = case
+        when rotation_states.current_member_id = any (excluded.member_ids)
+          then rotation_states.current_member_id
+        else excluded.member_ids[1]
+      end,
+      version = rotation_states.version + 1;
+  end if;
+
+  if v_action = 'task_created' then
+    v_summary := 'created the task "' || v_task.title || '"';
+  else
+    v_summary := 'updated the task "' || v_task.title || '"';
+  end if;
+  perform public.log_activity(v_household_id, v_uid, v_action, 'task', v_task.id, v_summary);
+
+  return jsonb_build_object(
+    'id', v_task.id,
+    'household_id', v_household_id,
+    'schedule_id', v_schedule_id,
+    'schedule_type', v_task.schedule_type
+  );
+end;
+$$;
+
+grant execute on function public.save_task(
+  uuid, uuid, text, text, public.task_category, text, text,
+  public.schedule_type, date, date, jsonb
+) to authenticated;
+
+-- ============================================================================
+-- Verification — you must get one row back: "tables_created | 14"
 -- ============================================================================
 select count(*)::int as tables_created
 from information_schema.tables

@@ -42,8 +42,6 @@ export default function NewTaskScreen() {
         startDate: values.start_date,
         endDate: values.end_date ? values.end_date : null,
         config: buildScheduleConfig(values),
-        reminderEnabled: values.reminder_enabled,
-        reminderTime: values.reminder_time,
       });
       router.back();
     } catch (err) {

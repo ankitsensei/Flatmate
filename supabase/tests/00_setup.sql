@@ -82,8 +82,6 @@ begin
   delete from public.task_schedules;
   delete from public.tasks;
   delete from public.household_invitations;
-  delete from public.notification_preferences;
-  delete from public.device_push_tokens;
   delete from public.household_members;
   delete from public.households;
 end;

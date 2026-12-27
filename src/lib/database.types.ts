@@ -96,48 +96,6 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['household_invitations']['Insert']>;
       };
-      notification_preferences: {
-        Row: {
-          user_id: string;
-          household_id: string;
-          daily_reminder: boolean;
-          daily_reminder_time: string;
-          upcoming_reminders: boolean;
-          overdue_reminders: boolean;
-          completion_notifications: boolean;
-          rotation_turn_notifications: boolean;
-          invitation_notifications: boolean;
-          quiet_hours_start: string | null;
-          quiet_hours_end: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          user_id: string;
-          household_id: string;
-          daily_reminder?: boolean;
-          daily_reminder_time?: string;
-          upcoming_reminders?: boolean;
-          overdue_reminders?: boolean;
-          completion_notifications?: boolean;
-          rotation_turn_notifications?: boolean;
-          invitation_notifications?: boolean;
-          quiet_hours_start?: string | null;
-          quiet_hours_end?: string | null;
-        };
-        Update: Partial<Database['public']['Tables']['notification_preferences']['Insert']>;
-      };
-      device_push_tokens: {
-        Row: {
-          id: string;
-          user_id: string;
-          token: string;
-          platform: 'ios' | 'android' | 'web';
-          created_at: string;
-          last_seen_at: string;
-        };
-        Insert: { id?: string; user_id: string; token: string; platform: 'ios' | 'android' | 'web' };
-        Update: Partial<Database['public']['Tables']['device_push_tokens']['Insert']>;
-      };
       tasks: {
         Row: {
           id: string;
@@ -178,8 +136,6 @@ export type Database = {
           household_id: string;
           kind: ScheduleType;
           config: Json;
-          reminder_enabled: boolean;
-          reminder_time: string;
           materialized_through: string | null;
           version: number;
         } & Timestamps;
@@ -189,8 +145,6 @@ export type Database = {
           household_id: string;
           kind: ScheduleType;
           config?: Json;
-          reminder_enabled?: boolean;
-          reminder_time?: string;
           materialized_through?: string | null;
           version?: number;
         };
@@ -366,8 +320,6 @@ export type Database = {
           p_start_date?: string | null;
           p_end_date?: string | null;
           p_config?: Json;
-          p_reminder_enabled?: boolean;
-          p_reminder_time?: string;
         };
         Returns: Json;
       };

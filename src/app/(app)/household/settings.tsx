@@ -31,8 +31,8 @@ const TIMEZONES = [
  * Flat settings — the household's own page.
  *
  * Name and timezone are admin-only (the database enforces that too). The
- * timezone matters: it decides what "today" means for schedules and
- * reminders, so it is a first-class setting, not a hidden default.
+ * timezone matters: it decides what "today" means for schedules, so it is a
+ * first-class setting, not a hidden default.
  */
 export default function SettingsScreen() {
   const { user } = useAuth();
@@ -180,7 +180,7 @@ export default function SettingsScreen() {
       <Sheet visible={tzPickerOpen} onClose={() => setTzPickerOpen(false)} title="Household timezone">
         <View className="gap-1">
           <Muted className="mb-1 text-2xs">
-            Used for “today” schedules and reminder times.
+            Used for “today” schedules and completion times.
           </Muted>
           {TIMEZONES.map((zone) => {
             const selected = zone === active.timezone;
@@ -285,7 +285,7 @@ function SettingsForm({
           {editable ? <ChevronRight size={16} color="#52525B" /> : null}
         </Pressable>
         <Muted className="mt-1 text-2xs">
-          Decides what &quot;today&quot; means for schedules and reminders.
+          Decides what &quot;today&quot; means for schedules and activity.
         </Muted>
       </View>
 

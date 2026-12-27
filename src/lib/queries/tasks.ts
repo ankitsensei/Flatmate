@@ -26,15 +26,13 @@ export type TaskWithSchedule = Task & {
     id: string;
     kind: ScheduleType;
     config: Record<string, unknown>;
-    reminder_enabled: boolean;
-    reminder_time: string;
     version: number;
   } | null;
 };
 
 const TASK_SELECT =
   'id, household_id, title, description, category, icon, color, schedule_type, state, start_date, end_date, archived_at, created_by, created_at, updated_at, ' +
-  'schedule:task_schedules(id, kind, config, reminder_enabled, reminder_time, version)';
+  'schedule:task_schedules(id, kind, config, version)';
 
 export function useTasks(householdId: string | null | undefined, includeArchived = false) {
   return useQuery({
@@ -481,8 +479,6 @@ type SaveTaskInput = {
   startDate?: string | null;
   endDate?: string | null;
   config?: Record<string, unknown>;
-  reminderEnabled?: boolean;
-  reminderTime?: string;
 };
 
 export function useSaveTask() {
@@ -501,8 +497,6 @@ export function useSaveTask() {
         p_start_date: input.startDate ?? null,
         p_end_date: input.endDate ?? null,
         p_config: (input.config ?? {}) as Record<string, unknown>,
-        p_reminder_enabled: input.reminderEnabled ?? false,
-        p_reminder_time: input.reminderTime ?? '09:00',
       });
       if (error) throw new Error(toUserMessage(error));
       return data as { id: string };

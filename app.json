@@ -21,10 +21,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.flatmate.app",
-      "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
-      ]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "bundler": "metro",
@@ -39,13 +36,6 @@
           "backgroundColor": "#0F0F11",
           "image": "./assets/images/splash-logo.png",
           "imageWidth": 140
-        }
-      ],
-      [
-        "expo-notifications",
-        {
-          "color": "#F7A5A5",
-          "defaultChannel": "default"
         }
       ],
       "expo-font"

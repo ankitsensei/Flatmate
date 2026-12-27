@@ -51,10 +51,6 @@ export default function EditTaskScreen() {
       end_date: task.end_date ?? '',
       memberIds: parsed.memberIds,
       weeklyDays: parsed.weeklyDays,
-      reminder_enabled: task.schedule?.reminder_enabled ?? false,
-      // The DB column is `time`, so PostgREST sends "09:00:00" — the form
-      // validates HH:MM only.
-      reminder_time: (task.schedule?.reminder_time ?? '09:00').slice(0, 5),
     } satisfies Partial<TaskFormValues>;
   }, [task]);
 
@@ -91,8 +87,6 @@ export default function EditTaskScreen() {
         startDate: values.start_date,
         endDate: values.end_date ? values.end_date : null,
         config: buildScheduleConfig(values),
-        reminderEnabled: values.reminder_enabled,
-        reminderTime: values.reminder_time,
       });
       router.back();
     } catch (err) {

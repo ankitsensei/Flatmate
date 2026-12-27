@@ -93,8 +93,6 @@ type TaskSchedule = {
   id: string;
   kind: ScheduleType;
   config: Record<string, unknown>;
-  reminder_enabled: boolean;
-  reminder_time: string;
   version: number;
 };
 
@@ -143,20 +141,6 @@ export type RotationState = {
   version: number;
   last_completed_at: string | null;
   last_completed_by: string | null;
-};
-
-export type NotificationPrefs = {
-  user_id: string;
-  household_id: string;
-  daily_reminder: boolean;
-  daily_reminder_time: string;
-  upcoming_reminders: boolean;
-  overdue_reminders: boolean;
-  completion_notifications: boolean;
-  rotation_turn_notifications: boolean;
-  invitation_notifications: boolean;
-  quiet_hours_start: string | null;
-  quiet_hours_end: string | null;
 };
 
 type MemberStat = {

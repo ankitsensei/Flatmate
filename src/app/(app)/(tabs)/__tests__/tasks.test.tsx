@@ -88,8 +88,6 @@ const rotationTask = {
     id: 'sched-1',
     kind: 'rotation',
     config: {},
-    reminder_enabled: false,
-    reminder_time: '08:00',
     version: 1,
   },
 } as unknown as TaskWithSchedule;

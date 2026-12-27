@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Calendar, Check, Clock, Repeat, Users } from '@/components/ui/icons';
+import { Calendar, Check, Repeat, Users } from '@/components/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText, Muted } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -12,7 +12,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { CATEGORIES, WEEKDAYS_LONG, type Member, type ScheduleType, type WeekdayIndex } from '@/types/domain';
 import { defaultTaskForm, taskFormSchema, type TaskFormValues } from '@/lib/validation/task';
-import { formatDateShort, formatTime24, todayIn } from '@/lib/scheduling';
+import { formatDateShort, todayIn } from '@/lib/scheduling';
 
 /**
  * The create/edit task form.
@@ -50,8 +50,6 @@ const SCHEDULE_OPTIONS: { type: ScheduleType; title: string; blurb: string }[] =
     blurb: 'No schedule — anyone can do it whenever it comes up.',
   },
 ];
-
-const REMINDER_TIMES = ['07:00', '08:00', '09:00', '18:00', '20:00', '21:00'];
 
 export function TaskForm({
   members,
@@ -91,7 +89,6 @@ export function TaskForm({
   const weeklyDays = watch('weeklyDays') ?? [];
   const startDate = watch('start_date');
   const endDate = watch('end_date') ?? '';
-  const reminderEnabled = watch('reminder_enabled');
 
   const toggleMember = (userId: string) => {
     const next = memberIds.includes(userId)
@@ -408,69 +405,6 @@ export function TaskForm({
           <AppText variant="caption" className="text-error">
             {errors.end_date.message}
           </AppText>
-        ) : null}
-      </View>
-
-      {/* ── Reminder ───────────────────────────────────────────── */}
-      <View className="gap-2">
-        <View className="flex-row items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-3">
-          <View className="flex-row items-center gap-2">
-            <Clock size={16} color="#A1A1AA" />
-            <View>
-              <AppText variant="subheading">
-                Daily reminder
-              </AppText>
-              <Muted className="text-2xs">A gentle nudge, never a spam</Muted>
-            </View>
-          </View>
-          <Controller
-            control={control}
-            name="reminder_enabled"
-            render={({ field: { value, onChange } }) => (
-              <Switch
-                value={value}
-                onValueChange={onChange}
-                trackColor={{ true: '#F7A5A5', false: '#27272A' }}
-                thumbColor="#FAFAFA"
-                accessibilityLabel="Enable daily reminder"
-              />
-            )}
-          />
-        </View>
-
-        {reminderEnabled ? (
-          <Controller
-            control={control}
-            name="reminder_time"
-            render={({ field: { value, onChange } }) => (
-              <View className="flex-row flex-wrap gap-2">
-                {REMINDER_TIMES.map((time) => {
-                  const active = time === value;
-                  return (
-                    <Pressable
-                      key={time}
-                      onPress={() => onChange(time)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      className={cn(
-                        'rounded-full border px-3.5 py-2 active:opacity-80',
-                        active
-                          ? 'border-primary/50 bg-primary/15'
-                          : 'border-border bg-surface',
-                      )}
-                    >
-                      <AppText
-                        variant="caption"
-                        className={active ? 'font-label text-primary' : 'text-on-surface-variant'}
-                      >
-                        {formatTime24(time)}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          />
         ) : null}
       </View>
 

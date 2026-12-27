@@ -14,7 +14,6 @@ import type { ScheduleType } from '@/types/domain';
  */
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_24 = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const MAX_TITLE = 80;
 const MAX_DESCRIPTION = 500;
@@ -57,8 +56,6 @@ export const taskFormSchema = z
       .optional(),
     memberIds: z.array(z.string().min(1)),
     weeklyDays: z.array(weeklyDaySchema),
-    reminder_enabled: z.boolean(),
-    reminder_time: z.string().regex(TIME_24, 'Use a 24-hour time like 09:00'),
   })
   .superRefine((values, ctx) => {
     if (values.end_date && values.end_date < values.start_date) {
@@ -139,8 +136,6 @@ export function defaultTaskForm(todayIso: string): TaskFormValues {
     end_date: '',
     memberIds: [],
     weeklyDays: [],
-    reminder_enabled: false,
-    reminder_time: '09:00',
   };
 }
 

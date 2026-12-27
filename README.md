@@ -27,5 +27,5 @@ Android APKs are built with EAS:
 npx eas-cli@latest build -p android --profile preview-arm64
 ```
 
-See [`DEVELOPMENT.md`](./DEVELOPMENT.md) for database setup, push
-notifications, release history and the design system.
+See [`DEVELOPMENT.md`](./DEVELOPMENT.md) for database setup, release
+history and the design system.

@@ -13,7 +13,6 @@ describe('task form — common rules', () => {
     expect(form.schedule_type).toBe('on_demand');
     expect(form.start_date).toBe(TODAY);
     expect(form.category).toBe('cleaning');
-    expect(form.reminder_enabled).toBe(false);
   });
 
   it('rejects an empty title', () => {
@@ -48,12 +47,6 @@ describe('task form — common rules', () => {
   it('accepts an empty end date (means "no end")', () => {
     expect(taskFormSchema.safeParse(base({ end_date: '' })).success).toBe(true);
     expect(taskFormSchema.safeParse(base({ end_date: '2026-12-31' })).success).toBe(true);
-  });
-
-  it('rejects a malformed reminder time', () => {
-    expect(taskFormSchema.safeParse(base({ reminder_time: '9am' })).success).toBe(false);
-    expect(taskFormSchema.safeParse(base({ reminder_time: '09:00' })).success).toBe(true);
-    expect(taskFormSchema.safeParse(base({ reminder_time: '25:00' })).success).toBe(false);
   });
 });
 

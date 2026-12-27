@@ -18,7 +18,7 @@ const TRANSFORMED_PACKAGES = [
   '@react-native',
   '@react-native-community',
   '@react-native-async-storage',
-  // Expo (covers expo, expo-router, expo-modules-core, expo-notifications, …)
+  // Expo (covers expo, expo-router, expo-modules-core, …)
   'expo',
   '@expo',
   '@expomodules',
